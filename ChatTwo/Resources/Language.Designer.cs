@@ -4739,5 +4739,680 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("DbViewer_Context_Anchor", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-PC link.
+        /// </summary>
+        internal static string Link_Tab {
+            get {
+                return ResourceManager.GetString("Link_Tab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to See the other computer's chat in a tab here, and ask it to send chat for you. Both computers must be on the same home network and both need this version of Chat 2..
+        /// </summary>
+        internal static string Link_Intro {
+            get {
+                return ResourceManager.GetString("Link_Intro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on the two-PC link.
+        /// </summary>
+        internal static string Link_Enable_Name {
+            get {
+                return ResourceManager.GetString("Link_Enable_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This computer.
+        /// </summary>
+        internal static string Link_Role_Name {
+            get {
+                return ResourceManager.GetString("Link_Role_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waits for the other computer (host).
+        /// </summary>
+        internal static string Link_Role_Host {
+            get {
+                return ResourceManager.GetString("Link_Role_Host", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connects to the other computer.
+        /// </summary>
+        internal static string Link_Role_Client {
+            get {
+                return ResourceManager.GetString("Link_Role_Client", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Either computer can be the host. Pick the one whose firewall already lets the game accept connections from the home network; the other one connects to it..
+        /// </summary>
+        internal static string Link_Role_Help {
+            get {
+                return ResourceManager.GetString("Link_Role_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Host address.
+        /// </summary>
+        internal static string Link_Address_Name {
+            get {
+                return ResourceManager.GetString("Link_Address_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The host's home-network IPv4 address, for example 192.168.1.10. The host shows its own address on this page..
+        /// </summary>
+        internal static string Link_Address_Help {
+            get {
+                return ResourceManager.GetString("Link_Address_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Port.
+        /// </summary>
+        internal static string Link_Port_Name {
+            get {
+                return ResourceManager.GetString("Link_Port_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Both computers must use the same port..
+        /// </summary>
+        internal static string Link_Port_Help {
+            get {
+                return ResourceManager.GetString("Link_Port_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send this computer's chat to the other one.
+        /// </summary>
+        internal static string Link_Share_Name {
+            get {
+                return ResourceManager.GetString("Link_Share_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Battle and gathering/crafting messages are not sent, and neither is anything the global text rules remove..
+        /// </summary>
+        internal static string Link_Share_Help {
+            get {
+                return ResourceManager.GetString("Link_Share_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow the other computer to send chat from this one.
+        /// </summary>
+        internal static string Link_AllowSend_Name {
+            get {
+                return ResourceManager.GetString("Link_AllowSend_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only chat text to: say, shout, yell, party, alliance, free company, linkshells, cross-world linkshells, novice network, tells and echo. Every other command is refused..
+        /// </summary>
+        internal static string Link_AllowSend_Help {
+            get {
+                return ResourceManager.GetString("Link_AllowSend_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The options above take effect when you press Save..
+        /// </summary>
+        internal static string Link_SaveFirst {
+            get {
+                return ResourceManager.GetString("Link_SaveFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This computer's home-network address: {0}.
+        /// </summary>
+        internal static string Link_LocalAddresses {
+            get {
+                return ResourceManager.GetString("Link_LocalAddresses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pair with the host.
+        /// </summary>
+        internal static string Link_Pair_Button {
+            get {
+                return ResourceManager.GetString("Link_Pair_Button", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Both screens show the same 6-digit code. Check that they match, then press Allow on the host within 2 minutes..
+        /// </summary>
+        internal static string Link_Pair_Help {
+            get {
+                return ResourceManager.GetString("Link_Pair_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To pair, press "Pair with the host" on the other computer, then allow it here..
+        /// </summary>
+        internal static string Link_Pair_HostHelp {
+            get {
+                return ResourceManager.GetString("Link_Pair_HostHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pairing code: {0} (press Allow on the host).
+        /// </summary>
+        internal static string Link_Pair_Code {
+            get {
+                return ResourceManager.GetString("Link_Pair_Code", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} asks to pair. Code: {1} ({2} s left).
+        /// </summary>
+        internal static string Link_Pair_Request {
+            get {
+                return ResourceManager.GetString("Link_Pair_Request", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow.
+        /// </summary>
+        internal static string Link_Pair_Allow {
+            get {
+                return ResourceManager.GetString("Link_Pair_Allow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deny.
+        /// </summary>
+        internal static string Link_Pair_Deny {
+            get {
+                return ResourceManager.GetString("Link_Pair_Deny", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget pairing.
+        /// </summary>
+        internal static string Link_Revoke {
+            get {
+                return ResourceManager.GetString("Link_Revoke", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hold Ctrl+Shift and click. Deletes the key on this computer and disconnects; pair again to reconnect..
+        /// </summary>
+        internal static string Link_Revoke_Help {
+            get {
+                return ResourceManager.GetString("Link_Revoke_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a tab for the other computer.
+        /// </summary>
+        internal static string Link_AddTab {
+            get {
+                return ResourceManager.GetString("Link_AddTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new tab appears after you press Save..
+        /// </summary>
+        internal static string Link_AddTab_Help {
+            get {
+                return ResourceManager.GetString("Link_AddTab_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC.
+        /// </summary>
+        internal static string Link_TabName {
+            get {
+                return ResourceManager.GetString("Link_TabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Paired with the other computer. Added the tab "{0}", which shows its chat..
+        /// </summary>
+        internal static string Link_AutoTabNotice {
+            get {
+                return ResourceManager.GetString("Link_AutoTabNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Channel the other computer sends to.
+        /// </summary>
+        internal static string Link_Picker_Tooltip {
+            get {
+                return ResourceManager.GetString("Link_Picker_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tell: reply to the last one.
+        /// </summary>
+        internal static string Link_Channel_Reply {
+            get {
+                return ResourceManager.GetString("Link_Channel_Reply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tell: {0}.
+        /// </summary>
+        internal static string Link_Channel_TellTo {
+            get {
+                return ResourceManager.GetString("Link_Channel_TellTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: link off.
+        /// </summary>
+        internal static string Link_State_Off {
+            get {
+                return ResourceManager.GetString("Link_State_Off", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn it on in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_State_Off_Tip {
+            get {
+                return ResourceManager.GetString("Link_State_Off_Tip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: not paired.
+        /// </summary>
+        internal static string Link_State_NotPaired {
+            get {
+                return ResourceManager.GetString("Link_State_NotPaired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pair the two computers in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_State_NotPaired_Tip {
+            get {
+                return ResourceManager.GetString("Link_State_NotPaired_Tip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: waiting for it to connect.
+        /// </summary>
+        internal static string Link_State_Waiting {
+            get {
+                return ResourceManager.GetString("Link_State_Waiting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: not connected.
+        /// </summary>
+        internal static string Link_State_Disconnected {
+            get {
+                return ResourceManager.GetString("Link_State_Disconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: cannot connect.
+        /// </summary>
+        internal static string Link_State_Rejected {
+            get {
+                return ResourceManager.GetString("Link_State_Rejected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: connected.
+        /// </summary>
+        internal static string Link_State_Connected {
+            get {
+                return ResourceManager.GetString("Link_State_Connected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: connected, not sharing its chat.
+        /// </summary>
+        internal static string Link_State_NoShare {
+            get {
+                return ResourceManager.GetString("Link_State_NoShare", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on "Send this computer's chat to the other one" on the other computer..
+        /// </summary>
+        internal static string Link_State_NoShare_Tip {
+            get {
+                return ResourceManager.GetString("Link_State_NoShare_Tip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send to: {0}.
+        /// </summary>
+        internal static string Link_State_SendTo {
+            get {
+                return ResourceManager.GetString("Link_State_SendTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (pick a channel).
+        /// </summary>
+        internal static string Link_State_NoChannel {
+            get {
+                return ResourceManager.GetString("Link_State_NoChannel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next try in {0} s..
+        /// </summary>
+        internal static string Link_NextRetry {
+            get {
+                return ResourceManager.GetString("Link_NextRetry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The two computers have different versions of Chat 2 (link version: other {0}, this {1}). Update both..
+        /// </summary>
+        internal static string Link_Why_Version {
+            get {
+                return ResourceManager.GetString("Link_Why_Version", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other computer does not recognise this pairing (it may have been forgotten). Pair again..
+        /// </summary>
+        internal static string Link_Why_UnknownKey {
+            get {
+                return ResourceManager.GetString("Link_Why_UnknownKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pairing keys do not match. Pair again..
+        /// </summary>
+        internal static string Link_Why_BadProof {
+            get {
+                return ResourceManager.GetString("Link_Why_BadProof", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only home-network addresses are allowed (10.x, 172.16-31.x, 192.168.x)..
+        /// </summary>
+        internal static string Link_Why_NotPrivate {
+            get {
+                return ResourceManager.GetString("Link_Why_NotPrivate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The host did not allow the pairing, or 2 minutes passed..
+        /// </summary>
+        internal static string Link_Why_PairDenied {
+            get {
+                return ResourceManager.GetString("Link_Why_PairDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The host is already handling another pairing request..
+        /// </summary>
+        internal static string Link_Why_Busy {
+            get {
+                return ResourceManager.GetString("Link_Why_Busy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No answer from {0}. Check the address and port, and that the host has the link turned on..
+        /// </summary>
+        internal static string Link_Why_NoResponse {
+            get {
+                return ResourceManager.GetString("Link_Why_NoResponse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That port is already used by another program..
+        /// </summary>
+        internal static string Link_Why_PortInUse {
+            get {
+                return ResourceManager.GetString("Link_Why_PortInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the host's IPv4 address, for example 192.168.1.10..
+        /// </summary>
+        internal static string Link_Why_BadAddress {
+            get {
+                return ResourceManager.GetString("Link_Why_BadAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection ended ({0})..
+        /// </summary>
+        internal static string Link_Why_Other {
+            get {
+                return ResourceManager.GetString("Link_Why_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Asked the other computer to send it..
+        /// </summary>
+        internal static string Link_Send_Requested {
+            get {
+                return ResourceManager.GetString("Link_Send_Requested", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other computer sent it..
+        /// </summary>
+        internal static string Link_Send_Sent {
+            get {
+                return ResourceManager.GetString("Link_Send_Sent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not sent: {0}.
+        /// </summary>
+        internal static string Link_Send_Refused {
+            get {
+                return ResourceManager.GetString("Link_Send_Refused", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not sent: not connected to the other computer..
+        /// </summary>
+        internal static string Link_Send_NotConnected {
+            get {
+                return ResourceManager.GetString("Link_Send_NotConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other computer does not allow sending chat for this one..
+        /// </summary>
+        internal static string Link_Send_PeerOff {
+            get {
+                return ResourceManager.GetString("Link_Send_PeerOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to that channel is not allowed.
+        /// </summary>
+        internal static string Link_SendWhy_Channel {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Channel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to there is nothing to send.
+        /// </summary>
+        internal static string Link_SendWhy_Empty {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the text contains control characters.
+        /// </summary>
+        internal static string Link_SendWhy_Control {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Control", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to /li is never sent.
+        /// </summary>
+        internal static string Link_SendWhy_Li {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Li", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to only chat can be sent, not commands.
+        /// </summary>
+        internal static string Link_SendWhy_Command {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Command", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the message is too long.
+        /// </summary>
+        internal static string Link_SendWhy_TooLong {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_TooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no tell target (pick one, or type /t Name@World text).
+        /// </summary>
+        internal static string Link_SendWhy_NoTarget {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_NoTarget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to too many messages are waiting; try again shortly.
+        /// </summary>
+        internal static string Link_SendWhy_Busy {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Busy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the other computer does not allow it.
+        /// </summary>
+        internal static string Link_SendWhy_Off {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Off", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the other computer's character is not logged in.
+        /// </summary>
+        internal static string Link_SendWhy_NotReady {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_NotReady", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the game did not accept it.
+        /// </summary>
+        internal static string Link_SendWhy_Failed {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to pick a channel first.
+        /// </summary>
+        internal static string Link_SendWhy_NoChannel {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_NoChannel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Source: the other computer.
+        /// </summary>
+        internal static string Options_Tabs_FromOtherComputer {
+            get {
+                return ResourceManager.GetString("Options_Tabs_FromOtherComputer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This tab shows only chat that the other computer sends over the two-PC link, never this computer's. Typing in it asks the other computer to send..
+        /// </summary>
+        internal static string Options_Tabs_FromOtherComputer_Help {
+            get {
+                return ResourceManager.GetString("Options_Tabs_FromOtherComputer_Help", resourceCulture);
+            }
+        }
     }
 }

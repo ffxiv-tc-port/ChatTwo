@@ -65,6 +65,8 @@ public class InputHandler
         var inputType = activeTab.CurrentChannel.UseTempChannel
             ? activeTab.CurrentChannel.TempChannel.ToChatType()
             : activeTab.CurrentChannel.Channel.ToChatType();
+        if (activeTab.FromOtherComputer)
+            inputType = Plugin.ChatLink?.PickedType(activeTab) ?? ChatType.Echo;
 
         var isCommand = ChatInput.Trim().StartsWith('/');
         if (isCommand)
@@ -130,7 +132,16 @@ public class InputHandler
                 if (ImGui.IsKeyDown(ImGuiKey.Enter) || ImGui.IsKeyDown(ImGuiKey.KeypadEnter))
                 {
                     Plugin.CommandHelpWindow.IsOpen = false;
-                    SendHandler.SendChatBox(activeTab, ref ChatInput, ref tellSpecial);
+                    // Typing in the other computer's tab asks that computer to send; nothing goes to this game.
+                    if (activeTab.FromOtherComputer)
+                    {
+                        tellSpecial = false;
+                        Plugin.ChatLink?.Submit(activeTab, ref ChatInput, SendHandler);
+                    }
+                    else
+                    {
+                        SendHandler.SendChatBox(activeTab, ref ChatInput, ref tellSpecial);
+                    }
 
                     if (activeTab.CurrentChannel.UseTempChannel)
                     {

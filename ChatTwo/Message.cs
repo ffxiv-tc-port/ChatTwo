@@ -31,6 +31,12 @@ public partial class Message
     public int SortCodeV2 { get; }
     public Guid ExtraChatChannel { get; }
 
+    // Set only for lines the other computer sent over the two-PC link: they live in memory, never in the
+    // database, and only tabs with Tab.FromOtherComputer take them. The tell name/world are for replying.
+    public bool FromOtherComputer { get; init; }
+    public string RemoteTellName { get; init; } = string.Empty;
+    public uint RemoteTellWorld { get; init; }
+
     // Not stored in the database:
     public int Hash { get; }
     public Dictionary<Guid, float?> Height { get; } = new();

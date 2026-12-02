@@ -1682,4 +1682,229 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="DbViewer_Context_Anchor" xml:space="preserve">
           <value>Back to the message</value>
       </data>
+    <data name="Link_Tab" xml:space="preserve">
+        <value>Two-PC link</value>
+    </data>
+    <data name="Link_Intro" xml:space="preserve">
+        <value>See the other computer's chat in a tab here, and ask it to send chat for you. Both computers must be on the same home network and both need this version of Chat 2.</value>
+    </data>
+    <data name="Link_Enable_Name" xml:space="preserve">
+        <value>Turn on the two-PC link</value>
+    </data>
+    <data name="Link_Role_Name" xml:space="preserve">
+        <value>This computer</value>
+    </data>
+    <data name="Link_Role_Host" xml:space="preserve">
+        <value>Waits for the other computer (host)</value>
+    </data>
+    <data name="Link_Role_Client" xml:space="preserve">
+        <value>Connects to the other computer</value>
+    </data>
+    <data name="Link_Role_Help" xml:space="preserve">
+        <value>Either computer can be the host. Pick the one whose firewall already lets the game accept connections from the home network; the other one connects to it.</value>
+    </data>
+    <data name="Link_Address_Name" xml:space="preserve">
+        <value>Host address</value>
+    </data>
+    <data name="Link_Address_Help" xml:space="preserve">
+        <value>The host's home-network IPv4 address, for example 192.168.1.10. The host shows its own address on this page.</value>
+    </data>
+    <data name="Link_Port_Name" xml:space="preserve">
+        <value>Port</value>
+    </data>
+    <data name="Link_Port_Help" xml:space="preserve">
+        <value>Both computers must use the same port.</value>
+    </data>
+    <data name="Link_Share_Name" xml:space="preserve">
+        <value>Send this computer's chat to the other one</value>
+    </data>
+    <data name="Link_Share_Help" xml:space="preserve">
+        <value>Battle and gathering/crafting messages are not sent, and neither is anything the global text rules remove.</value>
+    </data>
+    <data name="Link_AllowSend_Name" xml:space="preserve">
+        <value>Allow the other computer to send chat from this one</value>
+    </data>
+    <data name="Link_AllowSend_Help" xml:space="preserve">
+        <value>Only chat text to: say, shout, yell, party, alliance, free company, linkshells, cross-world linkshells, novice network, tells and echo. Every other command is refused.</value>
+    </data>
+    <data name="Link_SaveFirst" xml:space="preserve">
+        <value>The options above take effect when you press Save.</value>
+    </data>
+    <data name="Link_LocalAddresses" xml:space="preserve">
+        <value>This computer's home-network address: {0}</value>
+    </data>
+    <data name="Link_Pair_Button" xml:space="preserve">
+        <value>Pair with the host</value>
+    </data>
+    <data name="Link_Pair_Help" xml:space="preserve">
+        <value>Both screens show the same 6-digit code. Check that they match, then press Allow on the host within 2 minutes.</value>
+    </data>
+    <data name="Link_Pair_HostHelp" xml:space="preserve">
+        <value>To pair, press "Pair with the host" on the other computer, then allow it here.</value>
+    </data>
+    <data name="Link_Pair_Code" xml:space="preserve">
+        <value>Pairing code: {0} (press Allow on the host)</value>
+    </data>
+    <data name="Link_Pair_Request" xml:space="preserve">
+        <value>{0} asks to pair. Code: {1} ({2} s left)</value>
+    </data>
+    <data name="Link_Pair_Allow" xml:space="preserve">
+        <value>Allow</value>
+    </data>
+    <data name="Link_Pair_Deny" xml:space="preserve">
+        <value>Deny</value>
+    </data>
+    <data name="Link_Revoke" xml:space="preserve">
+        <value>Forget pairing</value>
+    </data>
+    <data name="Link_Revoke_Help" xml:space="preserve">
+        <value>Hold Ctrl+Shift and click. Deletes the key on this computer and disconnects; pair again to reconnect.</value>
+    </data>
+    <data name="Link_AddTab" xml:space="preserve">
+        <value>Add a tab for the other computer</value>
+    </data>
+    <data name="Link_AddTab_Help" xml:space="preserve">
+        <value>The new tab appears after you press Save.</value>
+    </data>
+    <data name="Link_TabName" xml:space="preserve">
+        <value>Other PC</value>
+    </data>
+    <data name="Link_AutoTabNotice" xml:space="preserve">
+        <value>[Chat 2] Paired with the other computer. Added the tab "{0}", which shows its chat.</value>
+    </data>
+    <data name="Link_Picker_Tooltip" xml:space="preserve">
+        <value>Channel the other computer sends to</value>
+    </data>
+    <data name="Link_Channel_Reply" xml:space="preserve">
+        <value>Tell: reply to the last one</value>
+    </data>
+    <data name="Link_Channel_TellTo" xml:space="preserve">
+        <value>Tell: {0}</value>
+    </data>
+    <data name="Link_State_Off" xml:space="preserve">
+        <value>Other PC: link off</value>
+    </data>
+    <data name="Link_State_Off_Tip" xml:space="preserve">
+        <value>Turn it on in Settings, Two-PC link.</value>
+    </data>
+    <data name="Link_State_NotPaired" xml:space="preserve">
+        <value>Other PC: not paired</value>
+    </data>
+    <data name="Link_State_NotPaired_Tip" xml:space="preserve">
+        <value>Pair the two computers in Settings, Two-PC link.</value>
+    </data>
+    <data name="Link_State_Waiting" xml:space="preserve">
+        <value>Other PC: waiting for it to connect</value>
+    </data>
+    <data name="Link_State_Disconnected" xml:space="preserve">
+        <value>Other PC: not connected</value>
+    </data>
+    <data name="Link_State_Rejected" xml:space="preserve">
+        <value>Other PC: cannot connect</value>
+    </data>
+    <data name="Link_State_Connected" xml:space="preserve">
+        <value>Other PC: connected</value>
+    </data>
+    <data name="Link_State_NoShare" xml:space="preserve">
+        <value>Other PC: connected, not sharing its chat</value>
+    </data>
+    <data name="Link_State_NoShare_Tip" xml:space="preserve">
+        <value>Turn on "Send this computer's chat to the other one" on the other computer.</value>
+    </data>
+    <data name="Link_State_SendTo" xml:space="preserve">
+        <value>Send to: {0}</value>
+    </data>
+    <data name="Link_State_NoChannel" xml:space="preserve">
+        <value>(pick a channel)</value>
+    </data>
+    <data name="Link_NextRetry" xml:space="preserve">
+        <value>Next try in {0} s.</value>
+    </data>
+    <data name="Link_Why_Version" xml:space="preserve">
+        <value>The two computers have different versions of Chat 2 (link version: other {0}, this {1}). Update both.</value>
+    </data>
+    <data name="Link_Why_UnknownKey" xml:space="preserve">
+        <value>The other computer does not recognise this pairing (it may have been forgotten). Pair again.</value>
+    </data>
+    <data name="Link_Why_BadProof" xml:space="preserve">
+        <value>The pairing keys do not match. Pair again.</value>
+    </data>
+    <data name="Link_Why_NotPrivate" xml:space="preserve">
+        <value>Only home-network addresses are allowed (10.x, 172.16-31.x, 192.168.x).</value>
+    </data>
+    <data name="Link_Why_PairDenied" xml:space="preserve">
+        <value>The host did not allow the pairing, or 2 minutes passed.</value>
+    </data>
+    <data name="Link_Why_Busy" xml:space="preserve">
+        <value>The host is already handling another pairing request.</value>
+    </data>
+    <data name="Link_Why_NoResponse" xml:space="preserve">
+        <value>No answer from {0}. Check the address and port, and that the host has the link turned on.</value>
+    </data>
+    <data name="Link_Why_PortInUse" xml:space="preserve">
+        <value>That port is already used by another program.</value>
+    </data>
+    <data name="Link_Why_BadAddress" xml:space="preserve">
+        <value>Enter the host's IPv4 address, for example 192.168.1.10.</value>
+    </data>
+    <data name="Link_Why_Other" xml:space="preserve">
+        <value>Connection ended ({0}).</value>
+    </data>
+    <data name="Link_Send_Requested" xml:space="preserve">
+        <value>Asked the other computer to send it.</value>
+    </data>
+    <data name="Link_Send_Sent" xml:space="preserve">
+        <value>The other computer sent it.</value>
+    </data>
+    <data name="Link_Send_Refused" xml:space="preserve">
+        <value>Not sent: {0}</value>
+    </data>
+    <data name="Link_Send_NotConnected" xml:space="preserve">
+        <value>Not sent: not connected to the other computer.</value>
+    </data>
+    <data name="Link_Send_PeerOff" xml:space="preserve">
+        <value>The other computer does not allow sending chat for this one.</value>
+    </data>
+    <data name="Link_SendWhy_Channel" xml:space="preserve">
+        <value>that channel is not allowed</value>
+    </data>
+    <data name="Link_SendWhy_Empty" xml:space="preserve">
+        <value>there is nothing to send</value>
+    </data>
+    <data name="Link_SendWhy_Control" xml:space="preserve">
+        <value>the text contains control characters</value>
+    </data>
+    <data name="Link_SendWhy_Li" xml:space="preserve">
+        <value>/li is never sent</value>
+    </data>
+    <data name="Link_SendWhy_Command" xml:space="preserve">
+        <value>only chat can be sent, not commands</value>
+    </data>
+    <data name="Link_SendWhy_TooLong" xml:space="preserve">
+        <value>the message is too long</value>
+    </data>
+    <data name="Link_SendWhy_NoTarget" xml:space="preserve">
+        <value>no tell target (pick one, or type /t Name@World text)</value>
+    </data>
+    <data name="Link_SendWhy_Busy" xml:space="preserve">
+        <value>too many messages are waiting; try again shortly</value>
+    </data>
+    <data name="Link_SendWhy_Off" xml:space="preserve">
+        <value>the other computer does not allow it</value>
+    </data>
+    <data name="Link_SendWhy_NotReady" xml:space="preserve">
+        <value>the other computer's character is not logged in</value>
+    </data>
+    <data name="Link_SendWhy_Failed" xml:space="preserve">
+        <value>the game did not accept it</value>
+    </data>
+    <data name="Link_SendWhy_NoChannel" xml:space="preserve">
+        <value>pick a channel first</value>
+    </data>
+    <data name="Options_Tabs_FromOtherComputer" xml:space="preserve">
+        <value>Source: the other computer</value>
+    </data>
+    <data name="Options_Tabs_FromOtherComputer_Help" xml:space="preserve">
+        <value>This tab shows only chat that the other computer sends over the two-PC link, never this computer's. Typing in it asks the other computer to send.</value>
+    </data>
 </root>

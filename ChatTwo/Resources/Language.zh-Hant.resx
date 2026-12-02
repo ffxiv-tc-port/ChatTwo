@@ -1683,4 +1683,229 @@
       <data name="DbViewer_Context_Anchor" xml:space="preserve">
           <value>回到該則訊息</value>
       </data>
+  <data name="Link_Tab" xml:space="preserve">
+    <value>兩台串接</value>
+  </data>
+  <data name="Link_Intro" xml:space="preserve">
+    <value>在這台的標籤頁裡看另一台電腦的聊天，也能請另一台替你送出聊天。兩台要在同一個區域網路，而且都要裝這一版的 Chat 2。</value>
+  </data>
+  <data name="Link_Enable_Name" xml:space="preserve">
+    <value>開啟兩台串接</value>
+  </data>
+  <data name="Link_Role_Name" xml:space="preserve">
+    <value>這台的角色</value>
+  </data>
+  <data name="Link_Role_Host" xml:space="preserve">
+    <value>等另一台連過來（主機）</value>
+  </data>
+  <data name="Link_Role_Client" xml:space="preserve">
+    <value>連到另一台</value>
+  </data>
+  <data name="Link_Role_Help" xml:space="preserve">
+    <value>哪台當主機都可以。建議讓防火牆已允許遊戲在私人網路接受連線的那台當主機，另一台連過去。</value>
+  </data>
+  <data name="Link_Address_Name" xml:space="preserve">
+    <value>主機的位址</value>
+  </data>
+  <data name="Link_Address_Help" xml:space="preserve">
+    <value>主機的區網 IPv4 位址，例如 192.168.1.10。主機在這一頁會顯示自己的位址。</value>
+  </data>
+  <data name="Link_Port_Name" xml:space="preserve">
+    <value>埠</value>
+  </data>
+  <data name="Link_Port_Help" xml:space="preserve">
+    <value>兩台要用同一個埠。</value>
+  </data>
+  <data name="Link_Share_Name" xml:space="preserve">
+    <value>把這台的聊天送給另一台</value>
+  </data>
+  <data name="Link_Share_Help" xml:space="preserve">
+    <value>戰鬥與採集製作訊息不送；被全域文字規則擋掉的也不送。</value>
+  </data>
+  <data name="Link_AllowSend_Name" xml:space="preserve">
+    <value>允許另一台替這台送出聊天</value>
+  </data>
+  <data name="Link_AllowSend_Help" xml:space="preserve">
+    <value>只接受送到這些頻道的聊天文字：說話、喊話、呼喊、小隊、團隊、公會、通訊貝、跨服通訊貝、新人頻道、悄悄話、默語。其他指令一律拒絕。</value>
+  </data>
+  <data name="Link_SaveFirst" xml:space="preserve">
+    <value>上面的選項要按「儲存」才會生效。</value>
+  </data>
+  <data name="Link_LocalAddresses" xml:space="preserve">
+    <value>這台的區網位址：{0}</value>
+  </data>
+  <data name="Link_Pair_Button" xml:space="preserve">
+    <value>和主機配對</value>
+  </data>
+  <data name="Link_Pair_Help" xml:space="preserve">
+    <value>兩邊畫面會顯示同一組 6 位數代碼；確認一致後，2 分鐘內在主機上按「允許」。</value>
+  </data>
+  <data name="Link_Pair_HostHelp" xml:space="preserve">
+    <value>要配對時，在另一台按「和主機配對」，再到這裡按允許。</value>
+  </data>
+  <data name="Link_Pair_Code" xml:space="preserve">
+    <value>配對代碼：{0}（請在主機上按允許）</value>
+  </data>
+  <data name="Link_Pair_Request" xml:space="preserve">
+    <value>{0} 要求配對，代碼：{1}（剩 {2} 秒）</value>
+  </data>
+  <data name="Link_Pair_Allow" xml:space="preserve">
+    <value>允許</value>
+  </data>
+  <data name="Link_Pair_Deny" xml:space="preserve">
+    <value>拒絕</value>
+  </data>
+  <data name="Link_Revoke" xml:space="preserve">
+    <value>撤銷配對</value>
+  </data>
+  <data name="Link_Revoke_Help" xml:space="preserve">
+    <value>按住 Ctrl+Shift 點擊。刪掉這台的金鑰並斷線；要再連線得重新配對。</value>
+  </data>
+  <data name="Link_AddTab" xml:space="preserve">
+    <value>新增另一台的標籤頁</value>
+  </data>
+  <data name="Link_AddTab_Help" xml:space="preserve">
+    <value>按「儲存」後就會出現。</value>
+  </data>
+  <data name="Link_TabName" xml:space="preserve">
+    <value>另一台</value>
+  </data>
+  <data name="Link_AutoTabNotice" xml:space="preserve">
+    <value>[Chat 2] 已和另一台配對，新增了顯示另一台聊天的標籤頁「{0}」。</value>
+  </data>
+  <data name="Link_Picker_Tooltip" xml:space="preserve">
+    <value>要請另一台送到的頻道</value>
+  </data>
+  <data name="Link_Channel_Reply" xml:space="preserve">
+    <value>悄悄話：回覆最後一則</value>
+  </data>
+  <data name="Link_Channel_TellTo" xml:space="preserve">
+    <value>悄悄話：{0}</value>
+  </data>
+  <data name="Link_State_Off" xml:space="preserve">
+    <value>另一台：串接未開啟</value>
+  </data>
+  <data name="Link_State_Off_Tip" xml:space="preserve">
+    <value>到設定的「兩台串接」頁開啟。</value>
+  </data>
+  <data name="Link_State_NotPaired" xml:space="preserve">
+    <value>另一台：尚未配對</value>
+  </data>
+  <data name="Link_State_NotPaired_Tip" xml:space="preserve">
+    <value>到設定的「兩台串接」頁配對兩台。</value>
+  </data>
+  <data name="Link_State_Waiting" xml:space="preserve">
+    <value>另一台：等待連線</value>
+  </data>
+  <data name="Link_State_Disconnected" xml:space="preserve">
+    <value>另一台：未連線</value>
+  </data>
+  <data name="Link_State_Rejected" xml:space="preserve">
+    <value>另一台：無法連線</value>
+  </data>
+  <data name="Link_State_Connected" xml:space="preserve">
+    <value>另一台：已連線</value>
+  </data>
+  <data name="Link_State_NoShare" xml:space="preserve">
+    <value>另一台：已連線，對方沒開分享</value>
+  </data>
+  <data name="Link_State_NoShare_Tip" xml:space="preserve">
+    <value>請在另一台開啟「把這台的聊天送給另一台」。</value>
+  </data>
+  <data name="Link_State_SendTo" xml:space="preserve">
+    <value>送到：{0}</value>
+  </data>
+  <data name="Link_State_NoChannel" xml:space="preserve">
+    <value>（先選頻道）</value>
+  </data>
+  <data name="Link_NextRetry" xml:space="preserve">
+    <value>{0} 秒後重試。</value>
+  </data>
+  <data name="Link_Why_Version" xml:space="preserve">
+    <value>兩台的 Chat 2 版本不同（串接版本：另一台 {0}、這台 {1}），請兩台都更新。</value>
+  </data>
+  <data name="Link_Why_UnknownKey" xml:space="preserve">
+    <value>另一台不認得這組配對（可能已撤銷），請重新配對。</value>
+  </data>
+  <data name="Link_Why_BadProof" xml:space="preserve">
+    <value>配對金鑰不符，請重新配對。</value>
+  </data>
+  <data name="Link_Why_NotPrivate" xml:space="preserve">
+    <value>只接受區網位址（10.x、172.16～31.x、192.168.x）。</value>
+  </data>
+  <data name="Link_Why_PairDenied" xml:space="preserve">
+    <value>主機沒有允許配對，或已超過 2 分鐘。</value>
+  </data>
+  <data name="Link_Why_Busy" xml:space="preserve">
+    <value>主機正在處理另一個配對請求。</value>
+  </data>
+  <data name="Link_Why_NoResponse" xml:space="preserve">
+    <value>{0} 沒有回應：請確認位址、埠，以及主機已開啟串接。</value>
+  </data>
+  <data name="Link_Why_PortInUse" xml:space="preserve">
+    <value>這個埠已被別的程式占用。</value>
+  </data>
+  <data name="Link_Why_BadAddress" xml:space="preserve">
+    <value>請填主機的 IPv4 位址，例如 192.168.1.10。</value>
+  </data>
+  <data name="Link_Why_Other" xml:space="preserve">
+    <value>連線中斷（{0}）。</value>
+  </data>
+  <data name="Link_Send_Requested" xml:space="preserve">
+    <value>已請另一台送出。</value>
+  </data>
+  <data name="Link_Send_Sent" xml:space="preserve">
+    <value>另一台已送出。</value>
+  </data>
+  <data name="Link_Send_Refused" xml:space="preserve">
+    <value>沒有送出：{0}</value>
+  </data>
+  <data name="Link_Send_NotConnected" xml:space="preserve">
+    <value>沒有送出：沒有連上另一台。</value>
+  </data>
+  <data name="Link_Send_PeerOff" xml:space="preserve">
+    <value>另一台沒有允許替這台送出聊天。</value>
+  </data>
+  <data name="Link_SendWhy_Channel" xml:space="preserve">
+    <value>不接受這個頻道</value>
+  </data>
+  <data name="Link_SendWhy_Empty" xml:space="preserve">
+    <value>沒有內容</value>
+  </data>
+  <data name="Link_SendWhy_Control" xml:space="preserve">
+    <value>內容有控制字元</value>
+  </data>
+  <data name="Link_SendWhy_Li" xml:space="preserve">
+    <value>一律不送 /li</value>
+  </data>
+  <data name="Link_SendWhy_Command" xml:space="preserve">
+    <value>只能送聊天，不能送指令</value>
+  </data>
+  <data name="Link_SendWhy_TooLong" xml:space="preserve">
+    <value>訊息太長</value>
+  </data>
+  <data name="Link_SendWhy_NoTarget" xml:space="preserve">
+    <value>沒有悄悄話對象（請選一個，或輸入 /t 名字@伺服器 內容）</value>
+  </data>
+  <data name="Link_SendWhy_Busy" xml:space="preserve">
+    <value>排隊的訊息太多，請稍後再試</value>
+  </data>
+  <data name="Link_SendWhy_Off" xml:space="preserve">
+    <value>另一台沒有允許代送</value>
+  </data>
+  <data name="Link_SendWhy_NotReady" xml:space="preserve">
+    <value>另一台的角色沒有登入</value>
+  </data>
+  <data name="Link_SendWhy_Failed" xml:space="preserve">
+    <value>遊戲沒有接受</value>
+  </data>
+  <data name="Link_SendWhy_NoChannel" xml:space="preserve">
+    <value>請先選頻道</value>
+  </data>
+  <data name="Options_Tabs_FromOtherComputer" xml:space="preserve">
+    <value>來源：另一台電腦</value>
+  </data>
+  <data name="Options_Tabs_FromOtherComputer_Help" xml:space="preserve">
+    <value>這個標籤頁只顯示兩台串接時另一台送來的聊天，不收這台的。在這裡輸入＝請另一台送出。</value>
+  </data>
 </root>

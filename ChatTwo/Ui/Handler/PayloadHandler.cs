@@ -120,7 +120,10 @@ public sealed class PayloadHandler
         }
 
         ContextFooter(drawn, chunk);
-        Integrations(chunk, payload);
+
+        // Other plugins' menu items act on this game; a line from the other computer is not about this game.
+        if (chunk.Message is not { FromOtherComputer: true })
+            Integrations(chunk, payload);
     }
 
     private void Integrations(Chunk chunk, Payload? payload)

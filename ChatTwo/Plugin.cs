@@ -73,6 +73,9 @@ public sealed class Plugin : IDalamudPlugin
 
     public readonly ServerCore ServerCore;
 
+    // Null until the constructor gets to it; the message thread and refills may already be running.
+    internal Link.ChatLink? ChatLink { get; private set; }
+
     public int DeferredSaveFrames = -1;
 
     // Turning a channel back on for a tab needs a re-filter to back-fill the messages that were
@@ -165,6 +168,8 @@ public sealed class Plugin : IDalamudPlugin
             WindowSystem.AddWindow(SeStringDebugger);
             WindowSystem.AddWindow(DebuggerWindow);
 
+            ChatLink = new Link.ChatLink(this);
+
             FontManager.BuildFonts();
 
             Interface.UiBuilder.DisableCutsceneUiHide = true;
@@ -223,6 +228,9 @@ public sealed class Plugin : IDalamudPlugin
         TypingIpc?.Dispose();
         ExtraChat?.Dispose();
         Ipc?.Dispose();
+
+        // Bounded (LinkTiming.DisposeWait per side): closing the sockets must not hang the game.
+        ChatLink?.Dispose();
 
         GameFunctions.GameFunctions.SetChatInteractable(true);
 
@@ -309,6 +317,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private void FrameworkUpdate(IFramework framework)
     {
+        ChatLink?.Pump();
+
         if (DeferredSaveFrames >= 0 && DeferredSaveFrames-- == 0)
             SaveConfig();
 

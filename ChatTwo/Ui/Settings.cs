@@ -42,6 +42,7 @@ public sealed class SettingsWindow : Window
             new Tabs(Plugin, Mutable),
             new Database(Plugin, Mutable),
             new Webinterface(Plugin, Mutable),
+            new Link.LinkSettings(Plugin, Mutable),
             new Miscellaneous(Mutable),
             new Changelog(Mutable),
             new About()
@@ -108,6 +109,16 @@ public sealed class SettingsWindow : Window
             apply(tab);
             return;
         }
+    }
+
+    /// <summary>
+    /// Mirrors a tab the plugin added to the live config (the two-PC link's first pairing) into this
+    /// window's working copy, so saving the window does not delete it again. See <see cref="MirrorTabEdit"/>.
+    /// </summary>
+    public void MirrorTabAdd(Tab tab)
+    {
+        if (Mutable.Tabs.All(existing => existing.Identifier != tab.Identifier))
+            Mutable.Tabs.Add(tab.Clone());
     }
 
     /// <summary>

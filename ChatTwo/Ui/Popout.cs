@@ -169,6 +169,10 @@ public class Popout : Window, IChatWindow
             ImGui.Separator();
         }
 
+        // Without an input row the other computer's tab still shows its status, above the log.
+        if (Tab.FromOtherComputer && !Tab.SupportsInput)
+            Plugin.ChatLink?.DrawStatusLine(Tab);
+
         var remainingHeight = Tab.SupportsInput
             ? Plugin.ChatLog.GetRemainingHeightForMessageLog(false)
             : ImGui.GetContentRegionAvail().Y;
@@ -177,6 +181,18 @@ public class Popout : Window, IChatWindow
 
         if (!Tab.SupportsInput)
             return;
+
+        if (Tab.FromOtherComputer && Plugin.ChatLink is { } link)
+        {
+            using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
+                link.DrawStatusLine(Tab);
+
+            link.DrawChannelPicker(Tab);
+            ImGui.SameLine();
+            var remoteTellSpecial = false;
+            InputHandler.DrawInputArea(Tab, ImGui.GetContentRegionAvail().X, ref remoteTellSpecial);
+            return;
+        }
 
         // A locked channel is forced every frame; an unlocked one only seeds a popout that has no channel yet.
         var channelLocked = Tab.Channel is not null && Tab.LockChannel;

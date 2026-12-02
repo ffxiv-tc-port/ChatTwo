@@ -165,6 +165,18 @@ public class Configuration : IPluginConfiguration
     public HashSet<string> AuthStore = [];
     public int WebinterfaceMaxLinesToSend = 1000; // 1-10000
 
+    // Two-PC link. The key and the auto-tab flag are written by the link itself at runtime, so UpdateFrom
+    // deliberately does not copy them: the settings window's snapshot would otherwise undo a fresh pairing.
+    public bool LinkEnabled;
+    public Link.LinkRole LinkRole = Link.LinkRole.Host;
+    public string LinkPeerAddress = string.Empty;
+    public int LinkPort = Link.ChatLink.DefaultPort;
+    public bool LinkShareChat = true;
+    public bool LinkAllowRemoteSend;
+    public string LinkKeyId = string.Empty;
+    public string LinkKey = string.Empty;
+    public bool LinkAutoTabDone;
+
     // Migration safety
     public MigrationStatus MigrationStatus = MigrationStatus.NotStarted;
 
@@ -241,6 +253,12 @@ public class Configuration : IPluginConfiguration
         WebinterfacePassword = other.WebinterfacePassword;
         WebinterfacePort = other.WebinterfacePort;
         WebinterfaceMaxLinesToSend = other.WebinterfaceMaxLinesToSend;
+        LinkEnabled = other.LinkEnabled;
+        LinkRole = other.LinkRole;
+        LinkPeerAddress = other.LinkPeerAddress;
+        LinkPort = other.LinkPort;
+        LinkShareChat = other.LinkShareChat;
+        LinkAllowRemoteSend = other.LinkAllowRemoteSend;
         MigrationStatus = other.MigrationStatus;
 
         RecalculateMaxUnhideEligibleTabActivity();
@@ -320,6 +338,10 @@ public class Tab
     public bool AllSenderMessages;
     public TellTarget TellTarget = TellTarget.Empty();
 
+    // Contract: such a tab holds only lines from the other computer (Message.FromOtherComputer), every
+    // other tab only this computer's. Tab.Matches enforces it for every path that fills a tab.
+    public bool FromOtherComputer;
+
     [NonSerialized] public uint Unread;
     [NonSerialized] public uint LastSendUnread;
     [NonSerialized] public long LastActivity;
@@ -331,9 +353,16 @@ public class Tab
 
     public bool Matches(Message message)
     {
+        if (message.FromOtherComputer != FromOtherComputer)
+            return false;
+
         // Text rules run first so they also cover tell tabs, which take an early return below.
         if (MessageFilterSet.Blocks(MessageFilters, message))
             return false;
+
+        // The other computer's lines carry no content ids, so the tell-target rules below cannot apply.
+        if (FromOtherComputer)
+            return message.Matches(SelectedChannels, ExtraChatAll, ExtraChatChannels);
 
         if (Channel == InputChannel.Tell && TellTarget.IsSet())
         {
@@ -418,6 +447,7 @@ public class Tab
             IsTempTab = IsTempTab,
             AllSenderMessages = AllSenderMessages,
             TellTarget = TellTarget.Clone(),
+            FromOtherComputer = FromOtherComputer,
         };
     }
 

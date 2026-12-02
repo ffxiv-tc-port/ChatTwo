@@ -89,6 +89,7 @@ public sealed class Tabs : ISettingsTab
             }
 
             ImGui.InputText(Language.Options_Tabs_Name, ref tab.Name, 512, ImGuiInputTextFlags.EnterReturnsTrue);
+            ImGuiUtil.OptionCheckbox(ref tab.FromOtherComputer, Language.Options_Tabs_FromOtherComputer, Language.Options_Tabs_FromOtherComputer_Help);
             ImGui.Checkbox(Language.Options_Tabs_ShowTimestamps, ref tab.DisplayTimestamp);
             ImGui.Checkbox(Language.Options_Tabs_PopOut, ref tab.PopOut);
             if (tab.PopOut)
@@ -146,7 +147,8 @@ public sealed class Tabs : ISettingsTab
                 ImGui.Checkbox(Language.Options_Tabs_InactivityBehaviour, ref tab.UnhideOnActivity);
 
             ImGui.Checkbox(Language.Options_Tabs_NoInput, ref tab.InputDisabled);
-            if (!tab.InputDisabled)
+            // The other computer's tab picks its channel in the tab itself (it never sets this game's channel).
+            if (!tab.InputDisabled && !tab.FromOtherComputer)
             {
                 var input = tab.Channel?.ToChatType().Name() ?? Language.Options_Tabs_NoInputChannel;
                 using (var combo = ImGuiUtil.BeginComboVertical(Language.Options_Tabs_InputChannel, input))

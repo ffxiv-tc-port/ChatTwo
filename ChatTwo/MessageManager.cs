@@ -301,6 +301,12 @@ public class MessageManager : IAsyncDisposable
         // We store the pending messages to be added to the chat log in a
         // temporary list, and apply them all at once after filtering.
         var pendingTabs = tabs.Select(tab => (tab, new List<Message>())).ToList();
+
+        // Tabs showing the other computer are filled from the link's memory, never from the database.
+        if (tabs.Any(tab => tab.FromOtherComputer) && Plugin.ChatLink?.RemoteSnapshot() is { } remote)
+            foreach (var (tab, pendingMessages) in pendingTabs.Where(ptab => ptab.Item1.FromOtherComputer))
+                pendingMessages.AddRange(remote.Where(tab.Matches));
+
         if (only is { Count: 0 })
         {
             foreach (var (tab, pendingMessages) in pendingTabs)
@@ -406,6 +412,7 @@ public class MessageManager : IAsyncDisposable
             key.Append(" | tab");
             foreach (var (type, (source, target)) in tab.SelectedChannels.OrderBy(pair => pair.Key))
                 key.Append(' ').Append((ushort) type).Append(':').Append((ushort) source).Append(':').Append((ushort) target);
+            key.Append(tab.FromOtherComputer ? " remote" : " local");
             key.Append(tab.ExtraChatAll ? " extra all" : " extra");
             foreach (var channel in tab.ExtraChatChannels.Order())
                 key.Append(' ').Append(channel);
@@ -582,6 +589,8 @@ public class MessageManager : IAsyncDisposable
         // see the separator the game puts between sender and text, including for lines a rule excludes.
         if (MessageFilterSet.Blocks(Plugin.Config.DatabaseMessageFilters, message))
             return;
+
+        Plugin.ChatLink?.Offer(message);
 
         var isBattle = message.Code.IsBattle();
         var isCraftOrGather = message.Code.IsCraftOrGather();

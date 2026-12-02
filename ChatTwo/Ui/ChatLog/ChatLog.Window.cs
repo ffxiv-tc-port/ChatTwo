@@ -276,6 +276,16 @@ public partial class ChatLog : Window, IChatWindow
 
     private void TabSwitched(Tab newTab, Tab previousTab)
     {
+        // The other computer's tab keeps this game's channel as it is: it only borrows the state for display.
+        if (newTab.FromOtherComputer)
+        {
+            if (newTab.CurrentChannel.Channel is InputChannel.Invalid)
+                newTab.CurrentChannel = previousTab.CurrentChannel;
+
+            Plugin.ServerCore.SendNewLogin();
+            return;
+        }
+
         // Use the fixed channel if set by the user, or set it to the current tabs channel if this tab wasn't accessed before
         if (newTab.Channel is not null)
             newTab.CurrentChannel.Channel = newTab.Channel.Value;
@@ -459,29 +469,38 @@ public partial class ChatLog : Window, IChatWindow
             // Skipped if the window was hidden for long: switching channel minutes after login would surprise the user.
             var stale = Environment.TickCount64 - ApplyDefaultChannelAtMs > 30_000;
             ApplyDefaultChannelAtMs = 0;
-            if (!stale && activeTab.Channel is not null && !activeTab.LockChannel)
+            if (!stale && activeTab.Channel is not null && !activeTab.LockChannel && !activeTab.FromOtherComputer)
                 Plugin.Functions.Chat.SetChannelWithExtraChat(activeTab.Channel);
         }
 
         // This tab has a locked channel, so we force this channel to be always set as current
-        var channelLocked = activeTab.Channel is not null && activeTab.LockChannel;
+        var channelLocked = activeTab.Channel is not null && activeTab.LockChannel && !activeTab.FromOtherComputer;
         if (channelLocked)
             activeTab.CurrentChannel.SetChannel(activeTab.Channel!.Value);
 
         if (Plugin.Config.PreviewPosition is PreviewPosition.Inside && Plugin.InputPreview.IsDrawable)
             Plugin.InputPreview.DrawPreview();
 
-        using (new StyleVarScope(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
-            DrawChannelName(activeTab, true);
-
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Comment) && !channelLocked)
-            ImGui.OpenPopup(ChatChannelPicker);
-
-        if (channelLocked && ImGui.IsItemHovered())
-            ImGuiUtil.Tooltip(Language.ChatLog_SwitcherDisabled);
-
-        using (var popup = EndScope.Popup(ChatChannelPicker))
+        // A tab showing the other computer has its own status line and channel picker; neither touches this game's channel.
+        if (activeTab.FromOtherComputer && Plugin.ChatLink is { } link)
         {
+            using (new StyleVarScope(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
+                link.DrawStatusLine(activeTab);
+
+            link.DrawChannelPicker(activeTab);
+        }
+        else
+        {
+            using (new StyleVarScope(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
+                DrawChannelName(activeTab, true);
+
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.Comment) && !channelLocked)
+                ImGui.OpenPopup(ChatChannelPicker);
+
+            if (channelLocked && ImGui.IsItemHovered())
+                ImGuiUtil.Tooltip(Language.ChatLog_SwitcherDisabled);
+
+            using var popup = EndScope.Popup(ChatChannelPicker);
             if (popup.Success)
             {
                 foreach (var (name, channel) in GetValidChannels())

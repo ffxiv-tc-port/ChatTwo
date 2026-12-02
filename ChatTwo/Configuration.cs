@@ -471,18 +471,23 @@ public class Tab
         private List<(Guid Id, long Date)>? PrunedSinceRefill = [];
         private long Removals;
 
+        // Under LockSlim. Pruned counts messages dropped from the front by the display limit; Edits counts every
+        // other change that is not an append at the end (sort, clear, removal). The draw loop keys its row cache on them.
+        private long Pruned;
+        private long Edits;
+
         public MessageList()
         {
             Messages = [];
             TrackedMessageIds = [];
-            ReadOnlyView = new RLockedMessageList(LockSlim, Messages);
+            ReadOnlyView = new RLockedMessageList(LockSlim, Messages, this);
         }
 
         public MessageList(int initialCapacity)
         {
             Messages = new List<Message>(initialCapacity);
             TrackedMessageIds = new HashSet<Guid>(initialCapacity);
-            ReadOnlyView = new RLockedMessageList(LockSlim, Messages);
+            ReadOnlyView = new RLockedMessageList(LockSlim, Messages, this);
         }
 
         public void AddPrune(Message message, int max)
@@ -508,6 +513,7 @@ public class Tab
                     AddLocked(message);
 
                 SortLocked();
+                Edits++;
                 PruneMaxLocked(max);
             }
             finally
@@ -533,6 +539,7 @@ public class Tab
                 Messages.Clear();
                 TrackedMessageIds.Clear();
                 Removals++;
+                Edits++;
             }
             finally
             {
@@ -559,6 +566,7 @@ public class Tab
                     TrackedMessageIds.Remove(Messages[i].Id);
                     Messages.RemoveAt(i);
                     Removals++;
+                    Edits++;
                 }
             }
             finally
@@ -579,6 +587,7 @@ public class Tab
                 var pruned = Messages[0];
                 TrackedMessageIds.Remove(pruned.Id);
                 Messages.RemoveAt(0);
+                Pruned++;
 
                 if (PrunedSinceRefill == null)
                     continue;
@@ -638,8 +647,11 @@ public class Tab
             return LockSlim.Wait(millisecondsTimeout) ? ReadOnlyView : null;
         }
 
-        public class RLockedMessageList(SemaphoreSlim lockSlim, List<Message> messages) : IReadOnlyList<Message>, IDisposable
+        public class RLockedMessageList(SemaphoreSlim lockSlim, List<Message> messages, MessageList owner) : IReadOnlyList<Message>, IDisposable
         {
+            public long Pruned => owner.Pruned;
+            public long Edits => owner.Edits;
+
             public IEnumerator<Message> GetEnumerator()
             {
                 return messages.GetEnumerator();

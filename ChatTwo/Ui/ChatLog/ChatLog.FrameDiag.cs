@@ -23,6 +23,9 @@ public partial class ChatLog
         public int LayoutChanged;
         public int Dummy;
         public int Collapsed;
+        public int Passed;
+        public int Runs;
+        public int Rebuilds;
         public bool Reset;
         public bool Collapse;
         public bool Table;
@@ -97,9 +100,10 @@ public partial class ChatLog
             $"[繪製慢幀] {span} {SlowFrames}/{FramesSinceSlowLog} 幀超過 8 ms（平均 {Ms(SlowTicksSum) / SlowFrames:F1} ms）。"
             + $"最慢一幀 {Ms(w.Ticks):F1} ms：訊息迴圈 {Ms(w.LogTicks):F1} ms、等鎖 {Ms(w.LockWaitTicks):F1} ms（忙碌略過 {w.BusySkips} 次）；"
             + $"分頁 {w.Tabs} 個（彈出視窗 {w.PopoutTabs} 個）、訊息 {w.Messages} 則（單一分頁最多 {w.MaxTabMessages}）；"
-            + $"迴圈走過 {w.Walked} 列＝完整畫 {w.Drawn}（其中未量高度 {w.Unmeasured}、版面變了重量 {w.LayoutChanged}）＋佔位跳過 {w.Dummy}＋重複摺疊 {w.Collapsed}；"
+            + $"迴圈走過 {w.Walked} 列＝完整畫 {w.Drawn}（其中未量高度 {w.Unmeasured}、版面變了重量 {w.LayoutChanged}）＋佔位跳過 {w.Dummy}；"
+            + $"整段略過 {w.Passed} 列（{w.Runs} 段）、重複摺疊 {w.Collapsed} 則、重建列索引 {w.Rebuilds} 次；"
             + $"重設高度={YesNo(w.Reset)}、摺疊重複={YesNo(w.Collapse)}、表格樣式={YesNo(w.Table)}、繪製上限 {Plugin.Config.MaxLinesToRender}；GC 第0代 {w.Gen0} 次、第2代 {w.Gen2} 次。"
-            + $"對照上一個正常幀 {Ms(n.Ticks):F1} ms：訊息迴圈 {Ms(n.LogTicks):F1} ms、訊息 {n.Messages} 則、走過 {n.Walked} 列、完整畫 {n.Drawn} 列。");
+            + $"對照上一個正常幀 {Ms(n.Ticks):F1} ms：訊息迴圈 {Ms(n.LogTicks):F1} ms、訊息 {n.Messages} 則、走過 {n.Walked} 列、完整畫 {n.Drawn} 列、整段略過 {n.Passed} 列。");
     }
 
     private void NoteLockWait(long startTimestamp, bool acquired)
@@ -109,7 +113,7 @@ public partial class ChatLog
             FrameDiag.BusySkips++;
     }
 
-    private void NoteMessageLoop(long startTimestamp, int messages, int walked, int drawn, int unmeasured, int layoutChanged, int dummy, int collapsed, bool reset, bool isTable)
+    private void NoteMessageLoop(long startTimestamp, int messages, int walked, int drawn, int unmeasured, int layoutChanged, int dummy, int collapsed, int passed, int runs, bool reset, bool rebuilt, bool isTable)
     {
         FrameDiag.LogTicks += Stopwatch.GetTimestamp() - startTimestamp;
         FrameDiag.Tabs++;
@@ -122,6 +126,10 @@ public partial class ChatLog
         FrameDiag.LayoutChanged += layoutChanged;
         FrameDiag.Dummy += dummy;
         FrameDiag.Collapsed += collapsed;
+        FrameDiag.Passed += passed;
+        FrameDiag.Runs += runs;
+        if (rebuilt)
+            FrameDiag.Rebuilds++;
         FrameDiag.Reset |= reset;
         FrameDiag.Collapse |= Plugin.Config.CollapseDuplicateMessages;
         FrameDiag.Table |= isTable;

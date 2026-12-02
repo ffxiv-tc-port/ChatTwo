@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- 離線測試：聊天視窗訊息迴圈的列索引（RowIndex：列高前綴和、強制造訪的列、可整段略過的範圍）。
+         只編 RowIndex.cs，不引用 Dalamud。不在 ChatTwo.sln 裡、不在 ChatTwo 專案目錄底下：CI 與出貨包都碰不到它。
+         RowIndexSource 可指到別的檔（給突變體驗證用），預設是正式那份。
+         執行方式寫在 Program.cs 開頭。 -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RowIndexSource Condition="'$(RowIndexSource)' == ''">../../ChatTwo/Ui/ChatLog/RowIndex.cs</RowIndexSource>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="$(RowIndexSource)" Link="RowIndex.cs" />
+    </ItemGroup>
+</Project>

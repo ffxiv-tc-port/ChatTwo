@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using ChatTwo.Code;
 using ChatTwo.GameFunctions;
 using ChatTwo.GameFunctions.Types;
@@ -861,7 +862,7 @@ public partial class ChatLog : Window, IChatWindow
         return true;
     }
 
-    // Draw thread only. Every collapsed group draws its " (Nx)" suffix on every frame, visible or not, so one chunk
+    // Draw thread only. A collapsed group draws its " (Nx)" suffix on every frame its first row is drawn, so one chunk
     // per count is kept.
     private readonly Dictionary<int, Chunk[]> CollapsedCounts = [];
 
@@ -886,12 +887,120 @@ public partial class ChatLog : Window, IChatWindow
     // Its size under the current font changes with anything that moves line breaks: font, size, scale.
     private static ReadOnlySpan<byte> LayoutProbe => "Wg字 (0x)"u8;
 
+    // Draw thread only. Per message list, the rows of its window and how tall each was when last drawn.
+    private readonly ConditionalWeakTable<Tab.MessageList, TabRows> RowsByList = new();
+
+    private sealed class TabRows
+    {
+        public readonly RowIndex Rows = new();
+        public bool Built;
+        public Guid Tab;
+        public long Edits;
+        // Stream index = list index + (list's Pruned - PrunedAtOrigin): stays put while messages leave at the front.
+        public long PrunedAtOrigin;
+        public int StreamStart;
+        public int StreamEnd;
+        public bool Collapse;
+        public bool Table;
+        public float RowPadding;
+        public HeadLayout Key;
+        public float MaxStampWidth = float.NaN;
+    }
+
+    // What a group head's RowLayout depends on that is the same for every row of a frame. A change re-checks every
+    // head the way the per-row check would, instead of trusting heights of heads that are passed over unvisited.
+    private readonly record struct HeadLayout(float Width, Vector2 FontProbe, float Scale, bool ScreenshotMode, bool ShowEmotes, bool IconsReady, bool Use24HourClock, bool Timestamps);
+
+    private static float AdvanceOf(Message message, Guid tab, float rowPadding)
+        => message.Height.TryGetValue(tab, out var height) && height != null ? height.Value + rowPadding : float.NaN;
+
+    // A row the loop must visit itself: it has no height yet, or it was on screen last frame.
+    private static bool NeedsVisit(Message message, Guid tab)
+        => !message.Height.TryGetValue(tab, out var height) || height == null
+           || (message.IsVisible.TryGetValue(tab, out var visible) && visible);
+
+    /// <returns>True when the rows were rebuilt from the whole window.</returns>
+    private static bool UpdateRows(TabRows cache, Tab tab, Tab.MessageList.RLockedMessageList messages, int startLine, bool collapse, bool isTable, float rowPadding, bool heightsDropped)
+    {
+        var rows = cache.Rows;
+        var id = tab.Identifier;
+        var shift = messages.Pruned - cache.PrunedAtOrigin;
+        var newStart = startLine + shift;
+        var newEnd = messages.Count + shift;
+        var rebuild = heightsDropped || !cache.Built || cache.Tab != id || cache.Edits != messages.Edits || cache.Collapse != collapse
+                      || cache.Table != isTable || cache.RowPadding != rowPadding || newStart < cache.StreamStart
+                      || newEnd < cache.StreamEnd || newEnd > int.MaxValue;
+
+        if (rebuild)
+        {
+            rows.Clear();
+            cache.Built = true;
+            cache.Tab = id;
+            cache.Edits = messages.Edits;
+            cache.PrunedAtOrigin = messages.Pruned;
+            cache.Collapse = collapse;
+            cache.Table = isTable;
+            cache.RowPadding = rowPadding;
+            cache.Key = default;
+            shift = 0;
+            newStart = startLine;
+            newEnd = messages.Count;
+            cache.StreamStart = cache.StreamEnd = startLine;
+        }
+
+        var s = (int)shift;
+        var start = (int)newStart;
+        var dropped = 0;
+        while (dropped < rows.Count && rows.FirstMessage(dropped) + rows.GroupSize(dropped) <= start)
+            dropped++;
+        rows.DropFront(dropped);
+
+        var changed = rebuild || dropped > 0;
+        if (rows.Count > 0 && rows.FirstMessage(0) < start)
+        {
+            // A group cut by the window's start: its first message still in the window heads it now.
+            rows.TrimFirst(start - rows.FirstMessage(0));
+            var head = messages[start - s];
+            rows.SetAdvance(0, AdvanceOf(head, id, rowPadding));
+            rows.SetForced(0, true);
+            changed = true;
+        }
+
+        for (var stream = Math.Max(cache.StreamEnd, start); stream < (int)newEnd; stream++)
+        {
+            var message = messages[stream - s];
+            changed = true;
+            if (collapse && stream > start && message.Hash == messages[stream - s - 1].Hash)
+            {
+                rows.GrowLast();
+                rows.SetForced(rows.Count - 1, true);
+                message.IsVisible[id] = false;
+                continue;
+            }
+
+            rows.Append(stream, AdvanceOf(message, id, rowPadding), NeedsVisit(message, id) || message.HasRowLayout(id));
+        }
+
+        cache.StreamStart = start;
+        cache.StreamEnd = (int)newEnd;
+        if (changed)
+            cache.MaxStampWidth = float.NaN;
+
+        // Heads are checked against their layout on their first visit after a rebuild.
+        if (rebuild)
+            for (var k = 0; k < rows.HeadCount; k++)
+                rows.SetForced(rows.HeadRow(k), true);
+
+        return rebuild;
+    }
+
     // The caller holds the list's lock for the whole call and releases it.
     private void DrawMessages(Tab tab, Tab.MessageList.RLockedMessageList messages, PayloadHandler handler, bool isTable, bool moreCompact = false, float oldCellPaddingY = 0)
     {
         var loopStart = Stopwatch.GetTimestamp();
-        int walked = 0, drawn = 0, unmeasured = 0, layoutChanged = 0, dummy = 0, collapsed = 0;
+        int walked = 0, drawn = 0, unmeasured = 0, layoutChanged = 0, dummy = 0, collapsed = 0, passed = 0, runs = 0;
         var reset = false;
+        var rebuilt = false;
         try
         {
             if (LastResize is { IsRunning: true, Elapsed.TotalSeconds: > 0.25 })
@@ -901,15 +1010,22 @@ public partial class ChatLog : Window, IChatWindow
                 reset = true;
             }
 
+            var maxLines = Plugin.Config.MaxLinesToRender;
+            var startLine = messages.Count > maxLines ? messages.Count - maxLines : 0;
+            if (reset)
+            {
+                for (var i = startLine; i < messages.Count; i++)
+                {
+                    messages[i].Height[tab.Identifier] = null;
+                    messages[i].IsVisible[tab.Identifier] = false;
+                }
+            }
+
             var lastPosY = ImGui.GetCursorPosY();
             var lastTimestamp = string.Empty;
-            int? lastMessageHash = null;
-            var sameCount = 0;
 
-            // The row started last. Its height is measured when the next row starts; with collapsing that row is not
-            // always messages[i - 1], because a group's duplicates start no row and its " (Nx)" goes on the first one.
+            // The row started last (-1 after a run passed over at once). Its height is measured when the next row starts.
             var prevRow = -1;
-            var prevRowSkipped = false;
             var prevLayout = default(RowLayout);
             var fontProbe = ImGui.CalcTextSize(LayoutProbe);
             var scale = ImGuiHelpers.GlobalScale;
@@ -933,6 +1049,8 @@ public partial class ChatLog : Window, IChatWindow
                 var stamp = !isTable && tab.DisplayTimestamp ? row.TimestampFor(row.Date.ToLocalTime(), Plugin.Config.Use24HourClock).Text : null;
                 return new RowLayout(size, width, stamp, fontProbe, scale, hideNames, showEmotes, IconsReady(), side);
             }
+
+            string StampOf(Message row) => row.TimestampFor(row.Date.ToLocalTime(), Plugin.Config.Use24HourClock).Text;
 
             void DrawTimestampCell(Message row)
             {
@@ -958,53 +1076,75 @@ public partial class ChatLog : Window, IChatWindow
                 }
             }
 
-            var maxLines = Plugin.Config.MaxLinesToRender;
-            var startLine = messages.Count > maxLines ? messages.Count - maxLines : 0;
-            for (var i = startLine; i < messages.Count; i++)
+            var cache = RowsByList.GetValue(tab.Messages, static _ => new TabRows());
+            rebuilt = UpdateRows(cache, tab, messages, startLine, Plugin.Config.CollapseDuplicateMessages, isTable, rowPadding, reset);
+            var rows = cache.Rows;
+            var shift = (int)(messages.Pruned - cache.PrunedAtOrigin);
+            collapsed = messages.Count - startLine - rows.Count;
+
+            // Rows overlapping this band are visited and decide for themselves, as before; the margin covers cell
+            // padding and the rounding of positions, so nothing that could be on screen is passed over.
+            var margin = ImGui.GetTextLineHeightWithSpacing() * 2 + rowPadding;
+            var viewTop = ImGui.GetWindowPos().Y - toScreen;
+            var bandTop = viewTop - margin;
+            var bandBottom = viewTop + ImGui.GetWindowHeight() + margin;
+            var keyChecked = false;
+
+            void CheckHeadLayout()
             {
-                walked++;
-                var message = messages[i];
-                if (reset)
+                float width;
+                if (isTable)
                 {
-                    message.Height[tab.Identifier] = null;
-                    message.IsVisible[tab.Identifier] = false;
+                    var cell = ImGui.GetCursorPos();
+                    ImGui.TableNextColumn();
+                    width = ImGui.GetContentRegionAvail().X;
+                    ImGui.TableSetColumnIndex(0);
+                    ImGui.SetCursorPos(cell);
+                }
+                else
+                {
+                    width = ImGui.GetContentRegionAvail().X;
                 }
 
-                if (Plugin.Config.CollapseDuplicateMessages)
+                var key = new HeadLayout(width, fontProbe, scale, hideNames, showEmotes, IconsReady(), Plugin.Config.Use24HourClock, tab.DisplayTimestamp);
+                if (key == cache.Key)
+                    return;
+
+                cache.Key = key;
+                cache.MaxStampWidth = float.NaN;
+                for (var k = 0; k < rows.HeadCount; k++)
                 {
-                    var messageHash = message.Hash;
-                    var same = lastMessageHash == messageHash;
-                    if (same)
+                    rows.SetForced(rows.HeadRow(k), true);
+                    rows.SetStampWidth(rows.HeadRow(k), float.NaN);
+                }
+            }
+
+            // Widest stamp of any group head: a head passed over in a run still widens the stamp column as if its
+            // cell had been drawn.
+            float MaxStampWidth()
+            {
+                if (!float.IsNaN(cache.MaxStampWidth))
+                    return cache.MaxStampWidth;
+
+                var max = 0f;
+                for (var k = 0; k < rows.HeadCount; k++)
+                {
+                    var row = rows.HeadRow(k);
+                    var width = rows.StampWidth(row);
+                    if (float.IsNaN(width))
                     {
-                        collapsed++;
-                        sameCount += 1;
-                        message.IsVisible[tab.Identifier] = false;
-                        if (i != messages.Count - 1)
-                            continue;
+                        width = ImGui.CalcTextSize(StampOf(messages[rows.FirstMessage(row) - shift])).X;
+                        rows.SetStampWidth(row, width);
                     }
 
-                    if (sameCount > 0)
-                    {
-                        // The suffix sits on the group's first row; one skipped as off screen gets none.
-                        if (!prevRowSkipped)
-                        {
-                            ImGui.SameLine();
-                            InputHandler.ChunkHandler.DrawChunks(
-                                CollapsedCountChunks(sameCount + 1),
-                                true,
-                                handler,
-                                ImGui.GetContentRegionAvail().X
-                            );
-                        }
-
-                        sameCount = 0;
-                    }
-
-                    lastMessageHash = messageHash;
-                    if (same && i == messages.Count - 1)
-                        continue;
+                    max = Math.Max(max, width);
                 }
 
+                return cache.MaxStampWidth = max;
+            }
+
+            for (var r = 0; r < rows.Count;)
+            {
                 // go to next row
                 if (isTable)
                     ImGui.TableNextColumn();
@@ -1014,7 +1154,7 @@ public partial class ChatLog : Window, IChatWindow
                 // the top of the current row.
                 if (prevRow >= 0)
                 {
-                    var prevMessage = messages[prevRow];
+                    var prevMessage = messages[rows.FirstMessage(prevRow) - shift];
                     prevMessage.Height.TryGetValue(tab.Identifier, out var prevHeight);
                     if (prevHeight == null || (prevMessage.IsVisible.TryGetValue(tab.Identifier, out var prevVisible) && prevVisible))
                     {
@@ -1027,17 +1167,63 @@ public partial class ChatLog : Window, IChatWindow
                         {
                             prevMessage.Height[tab.Identifier] = newHeight;
                             prevMessage.SetRowLayout(tab.Identifier, prevLayout with { Side = SideOf(lastPosY + toScreen, ImGui.GetCursorPosY() + toScreen) });
+                            rows.SetAdvance(prevRow, newHeight + rowPadding);
+                            rows.SetSide(prevRow, prevMessage.RowLayoutSide(tab.Identifier));
                         }
                     }
+
+                    rows.SetForced(prevRow, NeedsVisit(prevMessage, tab.Identifier));
                 }
                 lastPosY = ImGui.GetCursorPosY();
-                prevRow = i;
-                prevRowSkipped = false;
 
-                var groupSize = 1;
-                if (Plugin.Config.CollapseDuplicateMessages)
-                    while (i + groupSize < messages.Count && messages[i + groupSize].Hash == message.Hash)
-                        groupSize++;
+                if (!keyChecked)
+                {
+                    keyChecked = true;
+                    if (rows.HeadCount > 0)
+                        CheckHeadLayout();
+                }
+
+                var runEnd = rows.SkipEnd(r, lastPosY, bandTop, bandBottom);
+
+                // A group head now on the other side of the screen's top edge than where it was measured is visited,
+                // as the per-row check would redraw and re-measure it there.
+                for (var k = rows.FirstHeadFrom(r); runEnd > r && k < rows.HeadCount && rows.HeadRow(k) < runEnd; k++)
+                {
+                    var head = rows.HeadRow(k);
+                    var headTop = lastPosY + (float)rows.Sum(r, head) + toScreen;
+                    var headHeight = rows.Advance(head) - rowPadding;
+                    if (SideOf(headTop, headTop + headHeight + rowPadding) != rows.Side(head))
+                        runEnd = head;
+                }
+
+                if (runEnd > r)
+                {
+                    // One dummy for the whole run: the same space its rows' dummies took one by one.
+                    if (isTable)
+                    {
+                        var lastHead = rows.LastHeadIn(r, runEnd);
+                        if (lastHead >= 0)
+                        {
+                            ImGui.Dummy(new Vector2(MaxStampWidth(), 0));
+                            lastTimestamp = StampOf(messages[rows.FirstMessage(lastHead) - shift]);
+                        }
+
+                        ImGui.TableNextColumn();
+                    }
+
+                    ImGui.Dummy(new Vector2(10f, (float)(rows.Sum(r, runEnd) - rowPadding)));
+                    passed += runEnd - r;
+                    runs++;
+                    prevRow = -1;
+                    r = runEnd;
+                    continue;
+                }
+
+                walked++;
+                var i = rows.FirstMessage(r) - shift;
+                var message = messages[i];
+                var groupSize = rows.GroupSize(r);
+                prevRow = r;
 
                 // message has rendered once
                 // message isn't visible, so render dummy
@@ -1054,10 +1240,14 @@ public partial class ChatLog : Window, IChatWindow
                         ImGui.TableNextColumn();
 
                     var top = lastPosY + toScreen;
+                    var side = SideOf(top, top + height.Value + rowPadding);
                     var fits = (groupSize == 1 && !message.HasRowLayout(tab.Identifier))
-                               || message.HeightMeasuredUnder(tab.Identifier, LayoutFor(message, groupSize, ImGui.GetContentRegionAvail().X, SideOf(top, top + height.Value + rowPadding)));
+                               || message.HeightMeasuredUnder(tab.Identifier, LayoutFor(message, groupSize, ImGui.GetContentRegionAvail().X, side));
                     if (fits)
                     {
+                        if (groupSize > 1)
+                            rows.SetSide(r, side);
+
                         ImGui.Dummy(new Vector2(10f, height.Value));
 
                         var nowVisible = ImGui.IsItemVisible();
@@ -1073,8 +1263,9 @@ public partial class ChatLog : Window, IChatWindow
                                 ImGui.TableNextColumn();
                             }
 
-                            prevRowSkipped = true;
+                            rows.SetForced(r, false);
                             dummy++;
+                            r++;
                             continue;
                         }
 
@@ -1084,6 +1275,7 @@ public partial class ChatLog : Window, IChatWindow
                     {
                         // Measured under another layout (group size, width, timestamp, font): draw it in full and measure it again.
                         message.Height[tab.Identifier] = null;
+                        rows.SetAdvance(r, float.NaN);
                         layoutChanged++;
                     }
 
@@ -1129,6 +1321,21 @@ public partial class ChatLog : Window, IChatWindow
                     InputHandler.ChunkHandler.DrawChunks(message.Content, true, handler, lineWidth);
 
                 message.IsVisible[tab.Identifier] = ImGui.IsItemVisible();
+                rows.SetForced(r, true);
+
+                // The suffix sits on the group's first row, drawn after it the way it always was: before the next row starts.
+                if (groupSize > 1)
+                {
+                    ImGui.SameLine();
+                    InputHandler.ChunkHandler.DrawChunks(
+                        CollapsedCountChunks(groupSize),
+                        true,
+                        handler,
+                        ImGui.GetContentRegionAvail().X
+                    );
+                }
+
+                r++;
             }
         }
         catch (ApplicationException)
@@ -1141,7 +1348,7 @@ public partial class ChatLog : Window, IChatWindow
         }
         finally
         {
-            NoteMessageLoop(loopStart, messages.Count, walked, drawn, unmeasured, layoutChanged, dummy, collapsed, reset, isTable);
+            NoteMessageLoop(loopStart, messages.Count, walked, drawn, unmeasured, layoutChanged, dummy, collapsed, passed, runs, reset, rebuilt, isTable);
         }
     }
 

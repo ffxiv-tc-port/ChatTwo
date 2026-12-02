@@ -57,6 +57,10 @@ public partial class Message
     public bool HeightMeasuredUnder(Guid tab, in RowLayout layout)
         => RowLayouts != null && RowLayouts.TryGetValue(tab, out var measured) && measured == layout;
 
+    /// <summary>The Side of this tab's RowLayout, or 0 when there is none.</summary>
+    public int RowLayoutSide(Guid tab)
+        => RowLayouts != null && RowLayouts.TryGetValue(tab, out var measured) ? measured.Side : 0;
+
     public void SetRowLayout(Guid tab, in RowLayout layout)
     {
         if (layout.GroupSize > 1 && layout.Side != 0)

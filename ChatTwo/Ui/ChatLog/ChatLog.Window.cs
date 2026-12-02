@@ -302,6 +302,7 @@ public partial class ChatLog : Window, IChatWindow
     public void BeginFrame()
     {
         DrewThisFrame = false;
+        BeginFrameDiag();
     }
 
     public void FinalizeFrame()
@@ -752,6 +753,9 @@ public partial class ChatLog : Window, IChatWindow
         if (!child.Success)
             return;
 
+        if (handler != InputHandler.PayloadHandler)
+            FrameDiag.PopoutTabs++;
+
         var scrollForSwitch = switchedTab || OwedSwitchScroll == tab.Identifier;
         var drawn = tab.DisplayTimestamp && Plugin.Config.PrettierTimestamps
             ? DrawLogTableStyle(tab, handler, scrollForSwitch)
@@ -786,8 +790,10 @@ public partial class ChatLog : Window, IChatWindow
     private bool DrawLogNormalStyle(Tab tab, PayloadHandler handler, bool switchedTab)
     {
         // Released before the popups below: their actions can edit this list, and the lock is not reentrant.
+        var lockStart = Stopwatch.GetTimestamp();
         using (var messages = tab.Messages.TryGetReadOnly(MessageLockTimeoutMs))
         {
+            NoteLockWait(lockStart, messages != null);
             if (messages == null)
                 return false;
 
@@ -806,7 +812,9 @@ public partial class ChatLog : Window, IChatWindow
     private bool DrawLogTableStyle(Tab tab, PayloadHandler handler, bool switchedTab)
     {
         // Taken before the table so a busy frame submits no table at all and its column widths stay as they were.
+        var lockStart = Stopwatch.GetTimestamp();
         var messages = tab.Messages.TryGetReadOnly(MessageLockTimeoutMs);
+        NoteLockWait(lockStart, messages != null);
         if (messages == null)
             return false;
 
@@ -881,9 +889,11 @@ public partial class ChatLog : Window, IChatWindow
     // The caller holds the list's lock for the whole call and releases it.
     private void DrawMessages(Tab tab, Tab.MessageList.RLockedMessageList messages, PayloadHandler handler, bool isTable, bool moreCompact = false, float oldCellPaddingY = 0)
     {
+        var loopStart = Stopwatch.GetTimestamp();
+        int walked = 0, drawn = 0, unmeasured = 0, layoutChanged = 0, dummy = 0, collapsed = 0;
+        var reset = false;
         try
         {
-            var reset = false;
             if (LastResize is { IsRunning: true, Elapsed.TotalSeconds: > 0.25 })
             {
                 LastResize.Stop();
@@ -952,6 +962,7 @@ public partial class ChatLog : Window, IChatWindow
             var startLine = messages.Count > maxLines ? messages.Count - maxLines : 0;
             for (var i = startLine; i < messages.Count; i++)
             {
+                walked++;
                 var message = messages[i];
                 if (reset)
                 {
@@ -965,6 +976,7 @@ public partial class ChatLog : Window, IChatWindow
                     var same = lastMessageHash == messageHash;
                     if (same)
                     {
+                        collapsed++;
                         sameCount += 1;
                         message.IsVisible[tab.Identifier] = false;
                         if (i != messages.Count - 1)
@@ -1031,6 +1043,8 @@ public partial class ChatLog : Window, IChatWindow
                 // message isn't visible, so render dummy
                 message.Height.TryGetValue(tab.Identifier, out var height);
                 message.IsVisible.TryGetValue(tab.Identifier, out var visible);
+                if (height == null)
+                    unmeasured++;
                 if (height != null && !visible)
                 {
                     var beforeDummy = ImGui.GetCursorPos();
@@ -1060,6 +1074,7 @@ public partial class ChatLog : Window, IChatWindow
                             }
 
                             prevRowSkipped = true;
+                            dummy++;
                             continue;
                         }
 
@@ -1069,6 +1084,7 @@ public partial class ChatLog : Window, IChatWindow
                     {
                         // Measured under another layout (group size, width, timestamp, font): draw it in full and measure it again.
                         message.Height[tab.Identifier] = null;
+                        layoutChanged++;
                     }
 
                     if (isTable)
@@ -1077,6 +1093,7 @@ public partial class ChatLog : Window, IChatWindow
                     ImGui.SetCursorPos(beforeDummy);
                 }
 
+                drawn++;
                 var rowWidth = isTable ? 0f : ImGui.GetContentRegionAvail().X;
                 if (tab.DisplayTimestamp)
                 {
@@ -1121,6 +1138,10 @@ public partial class ChatLog : Window, IChatWindow
         catch (Exception ex)
         {
             Plugin.Log.Warning(ex, "Error drawing chat log");
+        }
+        finally
+        {
+            NoteMessageLoop(loopStart, messages.Count, walked, drawn, unmeasured, layoutChanged, dummy, collapsed, reset, isTable);
         }
     }
 

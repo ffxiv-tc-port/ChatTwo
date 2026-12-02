@@ -1,0 +1,129 @@
+using System.Diagnostics;
+
+namespace ChatTwo.Ui.ChatLog;
+
+// Slow-frame diagnostics for the whole Draw handler: counts are summed into a struct field every frame and only a
+// frame over the threshold is kept; text is built only when a line is written, at most once a minute.
+// Draw thread only. Counts only, never message text or names.
+public partial class ChatLog
+{
+    private struct DrawFrameStats
+    {
+        public long Ticks;
+        public long LogTicks;
+        public long LockWaitTicks;
+        public int Tabs;
+        public int PopoutTabs;
+        public int BusySkips;
+        public int Messages;
+        public int MaxTabMessages;
+        public int Walked;
+        public int Drawn;
+        public int Unmeasured;
+        public int LayoutChanged;
+        public int Dummy;
+        public int Collapsed;
+        public bool Reset;
+        public bool Collapse;
+        public bool Table;
+        public int Gen0;
+        public int Gen2;
+    }
+
+    private static readonly long SlowFrameTicks = Stopwatch.Frequency * 8 / 1000;
+    private const long SlowFrameLogIntervalMs = 60_000;
+
+    private DrawFrameStats FrameDiag;
+    private long FrameDiagStart;
+    private DrawFrameStats WorstSlowFrame;
+    private DrawFrameStats LastNormalFrame;
+    private int SlowFrames;
+    private int FramesSinceSlowLog;
+    private long SlowTicksSum;
+    // Environment.TickCount64 of the last line; 0 = none yet, which lets the first slow frame be written at once.
+    private long LastSlowLogMs;
+
+    private void BeginFrameDiag()
+    {
+        FrameDiag = default;
+        FrameDiag.Gen0 = GC.CollectionCount(0);
+        FrameDiag.Gen2 = GC.CollectionCount(2);
+        FrameDiagStart = Stopwatch.GetTimestamp();
+    }
+
+    public void EndFrameDiag()
+    {
+        FrameDiag.Ticks = Stopwatch.GetTimestamp() - FrameDiagStart;
+        FrameDiag.Gen0 = GC.CollectionCount(0) - FrameDiag.Gen0;
+        FrameDiag.Gen2 = GC.CollectionCount(2) - FrameDiag.Gen2;
+        FramesSinceSlowLog++;
+
+        if (FrameDiag.Ticks >= SlowFrameTicks)
+        {
+            SlowFrames++;
+            SlowTicksSum += FrameDiag.Ticks;
+            if (FrameDiag.Ticks > WorstSlowFrame.Ticks)
+                WorstSlowFrame = FrameDiag;
+        }
+        else
+        {
+            LastNormalFrame = FrameDiag;
+        }
+
+        if (SlowFrames == 0)
+            return;
+
+        var nowMs = Environment.TickCount64;
+        if (nowMs - LastSlowLogMs < SlowFrameLogIntervalMs)
+            return;
+
+        WriteSlowFrameLine(LastSlowLogMs == 0 ? 0 : (nowMs - LastSlowLogMs) / 1000);
+        LastSlowLogMs = nowMs;
+        SlowFrames = 0;
+        FramesSinceSlowLog = 0;
+        SlowTicksSum = 0;
+        WorstSlowFrame = default;
+    }
+
+    private void WriteSlowFrameLine(long windowSeconds)
+    {
+        static double Ms(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
+        static string YesNo(bool value) => value ? "是" : "否";
+
+        var w = WorstSlowFrame;
+        var n = LastNormalFrame;
+        var span = windowSeconds == 0 ? "載入以來" : $"過去 {windowSeconds} 秒";
+        Plugin.Log.Information(
+            $"[繪製慢幀] {span} {SlowFrames}/{FramesSinceSlowLog} 幀超過 8 ms（平均 {Ms(SlowTicksSum) / SlowFrames:F1} ms）。"
+            + $"最慢一幀 {Ms(w.Ticks):F1} ms：訊息迴圈 {Ms(w.LogTicks):F1} ms、等鎖 {Ms(w.LockWaitTicks):F1} ms（忙碌略過 {w.BusySkips} 次）；"
+            + $"分頁 {w.Tabs} 個（彈出視窗 {w.PopoutTabs} 個）、訊息 {w.Messages} 則（單一分頁最多 {w.MaxTabMessages}）；"
+            + $"迴圈走過 {w.Walked} 列＝完整畫 {w.Drawn}（其中未量高度 {w.Unmeasured}、版面變了重量 {w.LayoutChanged}）＋佔位跳過 {w.Dummy}＋重複摺疊 {w.Collapsed}；"
+            + $"重設高度={YesNo(w.Reset)}、摺疊重複={YesNo(w.Collapse)}、表格樣式={YesNo(w.Table)}、繪製上限 {Plugin.Config.MaxLinesToRender}；GC 第0代 {w.Gen0} 次、第2代 {w.Gen2} 次。"
+            + $"對照上一個正常幀 {Ms(n.Ticks):F1} ms：訊息迴圈 {Ms(n.LogTicks):F1} ms、訊息 {n.Messages} 則、走過 {n.Walked} 列、完整畫 {n.Drawn} 列。");
+    }
+
+    private void NoteLockWait(long startTimestamp, bool acquired)
+    {
+        FrameDiag.LockWaitTicks += Stopwatch.GetTimestamp() - startTimestamp;
+        if (!acquired)
+            FrameDiag.BusySkips++;
+    }
+
+    private void NoteMessageLoop(long startTimestamp, int messages, int walked, int drawn, int unmeasured, int layoutChanged, int dummy, int collapsed, bool reset, bool isTable)
+    {
+        FrameDiag.LogTicks += Stopwatch.GetTimestamp() - startTimestamp;
+        FrameDiag.Tabs++;
+        FrameDiag.Messages += messages;
+        if (messages > FrameDiag.MaxTabMessages)
+            FrameDiag.MaxTabMessages = messages;
+        FrameDiag.Walked += walked;
+        FrameDiag.Drawn += drawn;
+        FrameDiag.Unmeasured += unmeasured;
+        FrameDiag.LayoutChanged += layoutChanged;
+        FrameDiag.Dummy += dummy;
+        FrameDiag.Collapsed += collapsed;
+        FrameDiag.Reset |= reset;
+        FrameDiag.Collapse |= Plugin.Config.CollapseDuplicateMessages;
+        FrameDiag.Table |= isTable;
+    }
+}

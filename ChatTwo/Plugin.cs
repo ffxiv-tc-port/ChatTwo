@@ -265,6 +265,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             ChatLog.FinalizeFrame();
             TypingIpc.Update();
+            ChatLog.EndFrameDiag();
             return;
         }
 
@@ -280,6 +281,7 @@ public sealed class Plugin : IDalamudPlugin
         TypingIpc.Update();
 
         FileDialogManager.Draw();
+        ChatLog.EndFrameDiag();
     }
 
     public void SaveConfig()

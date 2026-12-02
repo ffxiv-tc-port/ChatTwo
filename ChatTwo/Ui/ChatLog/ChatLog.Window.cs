@@ -1076,11 +1076,13 @@ public partial class ChatLog : Window, IChatWindow
                 }
             }
 
+            var upkeepStart = Stopwatch.GetTimestamp();
             var cache = RowsByList.GetValue(tab.Messages, static _ => new TabRows());
             rebuilt = UpdateRows(cache, tab, messages, startLine, Plugin.Config.CollapseDuplicateMessages, isTable, rowPadding, reset);
             var rows = cache.Rows;
             var shift = (int)(messages.Pruned - cache.PrunedAtOrigin);
             collapsed = messages.Count - startLine - rows.Count;
+            NoteUpkeep(upkeepStart);
 
             // Rows overlapping this band are visited and decide for themselves, as before; the margin covers cell
             // padding and the rounding of positions, so nothing that could be on screen is passed over.
@@ -1220,6 +1222,7 @@ public partial class ChatLog : Window, IChatWindow
                 }
 
                 walked++;
+                var rowStart = Stopwatch.GetTimestamp();
                 var i = rows.FirstMessage(r) - shift;
                 var message = messages[i];
                 var groupSize = rows.GroupSize(r);
@@ -1265,6 +1268,7 @@ public partial class ChatLog : Window, IChatWindow
 
                             rows.SetForced(r, false);
                             dummy++;
+                            NoteRow(rowStart, false, message);
                             r++;
                             continue;
                         }
@@ -1335,6 +1339,7 @@ public partial class ChatLog : Window, IChatWindow
                     );
                 }
 
+                NoteRow(rowStart, true, message);
                 r++;
             }
         }

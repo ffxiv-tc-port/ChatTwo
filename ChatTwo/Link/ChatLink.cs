@@ -242,6 +242,7 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
         }
 
         AnnounceIfChanged();
+        AnnouncePairingRequest();
         DeliverInbox();
         RunOneSend();
 
@@ -378,6 +379,18 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
             return;
         announced = now;
         conn.Post(StateFrame(now.shareOn, now.allowSendOn));
+    }
+
+    private PairingRequest? announcedPairing;
+
+    /// <summary>主機收到配對請求時在聊天欄說一次：允許的按鈕在設定頁，使用者不一定開著。</summary>
+    private void AnnouncePairingRequest()
+    {
+        var pending = host?.PendingPairing;
+        if (pending == null || ReferenceEquals(pending, announcedPairing))
+            return;
+        announcedPairing = pending;
+        Plugin.ChatGui.Print(string.Format(Language.Link_Pair_Notice, pending.Code));
     }
 
     private static byte[] StateFrame(bool share, bool allow)

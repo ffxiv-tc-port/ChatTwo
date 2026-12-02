@@ -5414,5 +5414,14 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Options_Tabs_FromOtherComputer_Help", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] The other computer asks to pair (code {0}). Allow it in Settings, Two-PC link, within 2 minutes..
+        /// </summary>
+        internal static string Link_Pair_Notice {
+            get {
+                return ResourceManager.GetString("Link_Pair_Notice", resourceCulture);
+            }
+        }
     }
 }

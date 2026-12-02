@@ -1908,4 +1908,7 @@
   <data name="Options_Tabs_FromOtherComputer_Help" xml:space="preserve">
     <value>這個標籤頁只顯示兩台串接時另一台送來的聊天，不收這台的。在這裡輸入＝請另一台送出。</value>
   </data>
+  <data name="Link_Pair_Notice" xml:space="preserve">
+    <value>[Chat 2] 另一台要求配對（代碼 {0}），請在 2 分鐘內到設定的「兩台串接」頁按允許。</value>
+  </data>
 </root>

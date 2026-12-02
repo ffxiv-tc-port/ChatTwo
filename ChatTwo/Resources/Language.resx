@@ -1907,4 +1907,7 @@ Your old database can still be recovered, please contact the plugin author for h
     <data name="Options_Tabs_FromOtherComputer_Help" xml:space="preserve">
         <value>This tab shows only chat that the other computer sends over the two-PC link, never this computer's. Typing in it asks the other computer to send.</value>
     </data>
+    <data name="Link_Pair_Notice" xml:space="preserve">
+        <value>[Chat 2] The other computer asks to pair (code {0}). Allow it in Settings, Two-PC link, within 2 minutes.</value>
+    </data>
 </root>

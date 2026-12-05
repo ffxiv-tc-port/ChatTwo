@@ -140,14 +140,15 @@ public class HostContext
 
     private async Task CheckAuthenticationCookie(HttpContextBase ctx)
     {
-        if (Plugin.Config.AuthStore.Count == 0)
+        var authStore = Plugin.Config.AuthStore;
+        if (authStore.Count == 0)
         {
             await RouteController.Redirect(ctx, "/", ("message", "Invalid session token."));
             return;
         }
 
         var cookies = WebserverUtil.GetCookieData(ctx.Request.Headers.Get("Cookie") ?? "");
-        if (!cookies.TryGetValue("ChatTwo-token", out var token) || !Plugin.Config.AuthStore.Contains(token))
+        if (!cookies.TryGetValue("ChatTwo-token", out var token) || !authStore.Contains(token))
             await RouteController.Redirect(ctx, "/", ("message", "Invalid session token."));
 
         // Do nothing to let auth pass

@@ -62,10 +62,11 @@ public class RouteController
 
     private async Task AuthRoute(HttpContextBase ctx)
     {
-        if (Plugin.Config.AuthStore.Count > 0)
+        var authStore = Plugin.Config.AuthStore;
+        if (authStore.Count > 0)
         {
             var cookies = WebserverUtil.GetCookieData(ctx.Request.Headers.Get("Cookie") ?? "");
-            if (cookies.TryGetValue("ChatTwo-token", out var value) && Plugin.Config.AuthStore.Contains(value))
+            if (cookies.TryGetValue("ChatTwo-token", out var value) && authStore.Contains(value))
             {
                 await Redirect(ctx, "/chat");
                 return;
@@ -155,7 +156,7 @@ public class RouteController
             return await Redirect(ctx, "/", ("message", "Authentication failed"));
 
         var token = WebinterfaceUtil.GenerateSimpleToken();
-        Plugin.Config.AuthStore.Add(token);
+        Plugin.Config.AddAuthToken(token);
 
         ctx.Response.Headers.Add("Set-Cookie", $"ChatTwo-token={token}");
         return await Redirect(ctx, "/chat");

@@ -196,7 +196,7 @@ public class ServerCore : IAsyncDisposable
     // them would let the old sessions back in on the next start.
     public void InvalidateSessions()
     {
-        Plugin.Config.AuthStore.Clear();
+        Plugin.Config.ClearAuthTokens();
         Plugin.SaveConfig();
     }
 

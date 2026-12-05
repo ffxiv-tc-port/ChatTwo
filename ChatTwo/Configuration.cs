@@ -172,7 +172,22 @@ public class Configuration : IPluginConfiguration
     public bool WebinterfaceAutoStart;
     public string WebinterfacePassword = WebinterfaceUtil.GenerateSimpleAuthCode();
     public int WebinterfacePort = 9000;
+    // Contract: never changed in place after load. Web request threads add and test tokens while the
+    // framework thread saves (enumerates) the config, so every change swaps in a new set.
     public HashSet<string> AuthStore = [];
+    private static readonly object AuthStoreWriteLock = new();
+
+    public void AddAuthToken(string token)
+    {
+        lock (AuthStoreWriteLock)
+            AuthStore = new HashSet<string>(AuthStore) { token };
+    }
+
+    public void ClearAuthTokens()
+    {
+        lock (AuthStoreWriteLock)
+            AuthStore = [];
+    }
     public int WebinterfaceMaxLinesToSend = 1000; // 1-10000
 
     // Two-PC link. The key and the auto-tab flag are written by the link itself at runtime, so UpdateFrom

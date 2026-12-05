@@ -572,6 +572,8 @@ public class MessageManager : IAsyncDisposable
     private void ProcessMessage(PendingMessage pendingMessage)
     {
         var chatCode = new ChatCode(pendingMessage.LogKind, pendingMessage.SourceKind, pendingMessage.TargetKind);
+        if (!Enum.IsDefined(chatCode.Type) && UnknownChatTypes.Add((ushort) chatCode.Type))
+            Plugin.Log.Information($"Chat type {(ushort) chatCode.Type} is not one Chat 2 knows: such messages are stored but no tab can select them, so none shows them. Please report this line.");
 
         NameFormatting? formatting = null;
         if (pendingMessage.Sender.Payloads.Count > 0)
@@ -629,6 +631,7 @@ public class MessageManager : IAsyncDisposable
     }
 
     // Message thread only, like ProcessMessage.
+    private readonly HashSet<ushort> UnknownChatTypes = [];
     private bool StoreFailureLogged;
     private long StoreFailureLoggedAt;
 

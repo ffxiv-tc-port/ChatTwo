@@ -247,7 +247,10 @@ public sealed class PayloadHandler
         {
             if (ImGui.Selectable(string.Format(Language.Context_ChannelDisable, name)) && blocked == null)
             {
-                tab.SelectedChannels.Remove(type);
+                // Copy, edit, then publish: the message thread reads this dictionary (Tab.Matches).
+                var channels = new Dictionary<ChatType, (ChatSource, ChatSource)>(tab.SelectedChannels);
+                channels.Remove(type);
+                tab.SelectedChannels = channels;
 
                 // The settings window holds a snapshot of the tab list taken when it opened and
                 // copies it back wholesale on Save, so this edit has to land in that snapshot too
@@ -320,7 +323,7 @@ public sealed class PayloadHandler
 
                 if (enabled)
                 {
-                    tab.SelectedChannels[channel] = (ChatSourceExt.All, ChatSourceExt.All);
+                    tab.SelectedChannels = new Dictionary<ChatType, (ChatSource, ChatSource)>(tab.SelectedChannels) { [channel] = (ChatSourceExt.All, ChatSourceExt.All) };
 
                     // Back-fill the messages this tab had been filtering out. Deferred so a burst
                     // of ticks doesn't queue one SQLite pass per click.
@@ -328,7 +331,9 @@ public sealed class PayloadHandler
                 }
                 else
                 {
-                    tab.SelectedChannels.Remove(channel);
+                    var channels = new Dictionary<ChatType, (ChatSource, ChatSource)>(tab.SelectedChannels);
+                    channels.Remove(channel);
+                    tab.SelectedChannels = channels;
                     tab.Messages.RemoveWhere(message => message.Code.Type == channel);
                 }
 

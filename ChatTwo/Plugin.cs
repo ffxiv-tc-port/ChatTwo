@@ -95,7 +95,8 @@ public sealed class Plugin : IDalamudPlugin
         get
         {
             var i = LastTab;
-            return i > -1 && i < Config.Tabs.Count ? Config.Tabs[i] : new Tab();
+            var tabs = Config.Tabs;
+            return i > -1 && i < tabs.Count ? tabs[i] : new Tab();
         }
     }
 

@@ -132,7 +132,17 @@ public class Configuration : IPluginConfiguration
     public float TooltipOffset;
     public float WindowAlpha = 100f;
     public Dictionary<ChatType, uint> ChatColours = new();
+    // Contract for the live Plugin.Config: once loaded, this list is never edited in place - edits go
+    // through EditTabs, which swaps in a changed copy. The message thread, refill tasks and web
+    // requests enumerate it off the framework thread.
     public List<Tab> Tabs = [];
+
+    public void EditTabs(Action<List<Tab>> edit)
+    {
+        var copy = new List<Tab>(Tabs);
+        edit(copy);
+        Tabs = copy;
+    }
 
     // Running-max cache for ChatLog.DrawConditions()'s "hide when inactive" check: the max
     // LastActivity across tabs that are always eligible to keep the window shown

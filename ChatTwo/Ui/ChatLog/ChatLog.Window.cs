@@ -1486,7 +1486,8 @@ public partial class ChatLog : Window, IChatWindow
         // The last tab cannot be deleted: with no tabs left, tab switching and the input line lose their target.
         if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, tooltip: Language.ChatLog_Tabs_Delete) && tabs.Count > 1)
         {
-            tabs.RemoveAt(i);
+            var index = i; // block-scoped so the closure is only allocated on a click
+            Plugin.Config.EditTabs(list => list.RemoveAt(index));
             Plugin.SettingsWindow.MirrorTabRemoval(identifier);
             Plugin.WantedTab = 0;
             Plugin.Config.RecalculateMaxUnhideEligibleTabActivity();
@@ -1502,7 +1503,8 @@ public partial class ChatLog : Window, IChatWindow
         if (ImGuiUtil.IconButton(leftIcon, tooltip: leftTooltip) && i > 0)
         {
             var neighbour = tabs[i - 1].Identifier;
-            (tabs[i - 1], tabs[i]) = (tabs[i], tabs[i - 1]);
+            var index = i;
+            Plugin.Config.EditTabs(list => (list[index - 1], list[index]) = (list[index], list[index - 1]));
             Plugin.SettingsWindow.MirrorTabSwap(identifier, neighbour);
             ImGui.CloseCurrentPopup();
             anyChanged = true;
@@ -1516,7 +1518,8 @@ public partial class ChatLog : Window, IChatWindow
         if (ImGuiUtil.IconButton(rightIcon, tooltip: rightTooltip) && i < tabs.Count - 1)
         {
             var neighbour = tabs[i + 1].Identifier;
-            (tabs[i + 1], tabs[i]) = (tabs[i], tabs[i + 1]);
+            var index = i;
+            Plugin.Config.EditTabs(list => (list[index + 1], list[index]) = (list[index], list[index + 1]));
             Plugin.SettingsWindow.MirrorTabSwap(identifier, neighbour);
             ImGui.CloseCurrentPopup();
             anyChanged = true;

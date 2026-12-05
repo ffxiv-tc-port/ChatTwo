@@ -705,7 +705,7 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
             return;
 
         var tab = NewRemoteTab();
-        Config.Tabs.Add(tab);
+        Config.EditTabs(list => list.Add(tab));
         plugin.SettingsWindow.MirrorTabAdd(tab);
         Config.RecalculateMaxUnhideEligibleTabActivity();
         plugin.MessageManager.FilterAllTabsAsync();

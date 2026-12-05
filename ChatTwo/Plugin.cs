@@ -267,7 +267,7 @@ public sealed class Plugin : IDalamudPlugin
         if (Config.HideInLoadingScreens && Condition[ConditionFlag.BetweenAreas])
         {
             ChatLog.FinalizeFrame();
-            TypingIpc.Update();
+            UpdateTypingIpcGuarded();
             ChatLog.EndFrameDiag();
             return;
         }
@@ -281,10 +281,45 @@ public sealed class Plugin : IDalamudPlugin
             WindowSystem.Draw();
 
         ChatLog.FinalizeFrame();
-        TypingIpc.Update();
+        UpdateTypingIpcGuarded();
 
-        FileDialogManager.Draw();
+        try
+        {
+            FileDialogManager.Draw();
+        }
+        catch (Exception ex)
+        {
+            LogDrawFailureOnce(ref FileDialogFailureLogged, ex, "Error drawing the file dialog");
+        }
+
         ChatLog.EndFrameDiag();
+    }
+
+    // An exception escaping this Draw handler makes Dalamud drop it for the session, which leaves
+    // no Chat 2 window while the native chat log stays hidden. The tail steps therefore contain
+    // their own failures; logging once is enough because a failing step fails every frame.
+    private bool TypingIpcFailureLogged;
+    private bool FileDialogFailureLogged;
+
+    private void UpdateTypingIpcGuarded()
+    {
+        try
+        {
+            TypingIpc.Update();
+        }
+        catch (Exception ex)
+        {
+            LogDrawFailureOnce(ref TypingIpcFailureLogged, ex, "Error updating the chat input state IPC");
+        }
+    }
+
+    private static void LogDrawFailureOnce(ref bool logged, Exception ex, string message)
+    {
+        if (logged)
+            return;
+
+        logged = true;
+        Log.Error(ex, $"{message} (further failures of this step are not logged this session)");
     }
 
     public void SaveConfig()

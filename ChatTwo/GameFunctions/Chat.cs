@@ -475,6 +475,9 @@ public sealed unsafe class Chat : IDisposable
         if (channel is 17 or 18)
             channel = (uint) InputChannel.Tell;
 
+        if (!Enum.IsDefined((InputChannel) channel))
+            LogInfoThrottled("ChangeChannelName/unknownChannel", $"[ChatTwo] The game reported chat channel {channel}, which Chat 2 does not know; its input line labels it as Echo. Please report this line.");
+
         // ChannelLabel is an inline Utf8String, and the implicit Utf8String -> ReadOnlySpan<byte>
         // conversion is `new(StringPtr, Length)`. If the agent is half torn down, StringPtr can be null
         // while Length is still non-zero, and SeString.Parse then scans from address 0 - an

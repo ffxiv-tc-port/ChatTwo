@@ -40,7 +40,9 @@ public static class InputChannelExt
         InputChannel.ExtraChatLinkshell7 => ChatType.ExtraChatLinkshell7,
         InputChannel.ExtraChatLinkshell8 => ChatType.ExtraChatLinkshell8,
         InputChannel.Invalid => ChatType.Echo,
-        _ => throw new ArgumentOutOfRangeException(nameof(input), input, null),
+        // Does not throw: this runs every frame (typing IPC, the input line), and the game can report
+        // a channel value this enum does not know yet. Chat.ChangeChannelNameDetour logs that case.
+        _ => ChatType.Echo,
     };
 
     public static uint LinkshellIndex(this InputChannel channel) => channel switch

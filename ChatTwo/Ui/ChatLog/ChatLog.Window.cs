@@ -269,6 +269,9 @@ public partial class ChatLog : Window, IChatWindow
 
     public void ChangeTabDelta(int offset)
     {
+        if (Plugin.Config.Tabs.Count == 0)
+            return;
+
         var newIndex = (Plugin.LastTab + offset) % Plugin.Config.Tabs.Count;
         while (newIndex < 0)
             newIndex += Plugin.Config.Tabs.Count;
@@ -1480,7 +1483,8 @@ public partial class ChatLog : Window, IChatWindow
             anyChanged = true;
         }
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, tooltip: Language.ChatLog_Tabs_Delete))
+        // The last tab cannot be deleted: with no tabs left, tab switching and the input line lose their target.
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, tooltip: Language.ChatLog_Tabs_Delete) && tabs.Count > 1)
         {
             tabs.RemoveAt(i);
             Plugin.SettingsWindow.MirrorTabRemoval(identifier);

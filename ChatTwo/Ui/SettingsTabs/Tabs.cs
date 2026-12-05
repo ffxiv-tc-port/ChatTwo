@@ -66,7 +66,8 @@ public sealed class Tabs : ISettingsTab
 
             using var pushedId = ImRaii.PushId($"tab-{i}");
 
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, tooltip: Language.Options_Tabs_Delete))
+            // Same rule as the chat window's tab menu: the last tab stays.
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.TrashAlt, tooltip: Language.Options_Tabs_Delete) && Mutable.Tabs.Count > 1)
             {
                 toRemove = i;
                 ToOpen = -1;

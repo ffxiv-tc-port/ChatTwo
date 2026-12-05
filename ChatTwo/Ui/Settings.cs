@@ -232,6 +232,10 @@ public sealed class SettingsWindow : Window
 
         Plugin.Config.UpdateFrom(Mutable, true);
 
+        // The saved list can be shorter than before; LastTab must keep indexing a real tab.
+        if (Plugin.LastTab >= Plugin.Config.Tabs.Count)
+            Plugin.LastTab = Math.Max(0, Plugin.Config.Tabs.Count - 1);
+
         // save after 60 frames have passed, which should hopefully not
         // commit any changes that cause a crash
         Plugin.DeferredSaveFrames = 60;

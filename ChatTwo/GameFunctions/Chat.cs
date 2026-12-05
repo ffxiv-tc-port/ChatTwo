@@ -162,17 +162,11 @@ public sealed unsafe class Chat : IDisposable
     // point, since the failures being reported are process-wide and permanent for the session.
     internal static void LogErrorThrottled(string key, Exception ex, string message)
     {
-        var now = DateTime.UtcNow;
-        ThrottledLogs.TryGetValue(key, out var state);
-        if (state.Last != default && now - state.Last < LogThrottleInterval)
-        {
-            ThrottledLogs[key] = (state.Last, state.Suppressed + 1);
+        if (!PassThrottle(key, out var suppressed))
             return;
-        }
 
-        ThrottledLogs[key] = (now, 0);
-        if (state.Suppressed > 0)
-            Plugin.Log.Error(ex, $"{message} (+{state.Suppressed} suppressed since the last message)");
+        if (suppressed > 0)
+            Plugin.Log.Error(ex, $"{message} (+{suppressed} suppressed since the last message)");
         else
             Plugin.Log.Error(ex, message);
     }
@@ -181,19 +175,30 @@ public sealed unsafe class Chat : IDisposable
     // Information 是刻意的——要使用者回報的診斷。
     internal static void LogInfoThrottled(string key, string message)
     {
+        if (!PassThrottle(key, out var suppressed))
+            return;
+
+        if (suppressed > 0)
+            Plugin.Log.Information($"{message} (+{suppressed} suppressed since the last message)");
+        else
+            Plugin.Log.Information(message);
+    }
+
+    // False＝這次被壓下（計數 +1）；true＝這次要寫，suppressed 是上一次寫之後被壓下的次數。
+    private static bool PassThrottle(string key, out int suppressed)
+    {
         var now = DateTime.UtcNow;
         ThrottledLogs.TryGetValue(key, out var state);
         if (state.Last != default && now - state.Last < LogThrottleInterval)
         {
             ThrottledLogs[key] = (state.Last, state.Suppressed + 1);
-            return;
+            suppressed = 0;
+            return false;
         }
 
         ThrottledLogs[key] = (now, 0);
-        if (state.Suppressed > 0)
-            Plugin.Log.Information($"{message} (+{state.Suppressed} suppressed since the last message)");
-        else
-            Plugin.Log.Information(message);
+        suppressed = state.Suppressed;
+        return true;
     }
 
     // Resolves a ClientStructs module while guarding BOTH failure modes an Instance() can have (null on either):

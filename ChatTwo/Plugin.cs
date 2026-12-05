@@ -204,8 +204,8 @@ public sealed class Plugin : IDalamudPlugin
             {
                 Task.Run(() =>
                 {
-                    ServerCore.Start();
-                    ServerCore.Run();
+                    if (ServerCore.Start())
+                        ServerCore.Run();
                 });
             }
         }

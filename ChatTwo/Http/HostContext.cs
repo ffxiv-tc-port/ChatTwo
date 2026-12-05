@@ -58,15 +58,30 @@ public class HostContext
         }
     }
 
-    public void Run()
+    // False when the server is not listening (e.g. the port is taken). Start()'s objects are then
+    // released and IsActive cleared, so a later Start() begins clean instead of leaking them.
+    public bool Run()
     {
         try
         {
             Host.Start(TokenSource.Token);
+            return true;
         }
         catch (Exception ex)
         {
             Plugin.Log.Error(ex, "Webserver failed to boot up.");
+            IsActive = false;
+            try
+            {
+                Host?.Dispose();
+                RouteController?.Dispose();
+            }
+            catch (Exception disposeEx)
+            {
+                Plugin.Log.Warning(disposeEx, "Webserver could not release the resources of the failed start.");
+            }
+
+            return false;
         }
     }
 
@@ -92,7 +107,6 @@ public class HostContext
             EventConnections.Clear();
             Host.Dispose();
             RouteController.Dispose();
-            IsStopping = false;
 
             return true;
         }
@@ -100,6 +114,11 @@ public class HostContext
         {
             Plugin.Log.Error(ex, "Webserver failed to stop and dispose all resources.");
             return false;
+        }
+        finally
+        {
+            // Otherwise a failed stop leaves both Start and Stop buttons disabled for the session.
+            IsStopping = false;
         }
     }
 

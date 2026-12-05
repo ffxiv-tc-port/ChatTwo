@@ -78,10 +78,9 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
                 {
                     Task.Run(() =>
                     {
-                        var ok = Plugin.ServerCore.Start();
+                        var ok = Plugin.ServerCore.Start() && Plugin.ServerCore.Run();
                         if (ok)
                         {
-                            Plugin.ServerCore.Run();
                             WrapperUtil.AddNotification(Language.Webinterface_Start_Success, NotificationType.Success);
                         }
                         else

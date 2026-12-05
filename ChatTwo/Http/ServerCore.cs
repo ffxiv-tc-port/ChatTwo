@@ -217,9 +217,9 @@ public class ServerCore : IAsyncDisposable
         return HostContext.Start();
     }
 
-    public void Run()
+    public bool Run()
     {
-        HostContext.Run();
+        return HostContext.Run();
     }
 
     public async ValueTask<bool> Stop()

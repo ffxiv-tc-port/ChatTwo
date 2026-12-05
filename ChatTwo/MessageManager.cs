@@ -596,11 +596,9 @@ public class MessageManager : IAsyncDisposable
         var isCraftOrGather = message.Code.IsCraftOrGather();
         var storeByChannel = (!isBattle && !isCraftOrGather) || (isBattle && Plugin.Config.DatabaseBattleMessages) || (isCraftOrGather && Plugin.Config.DatabaseGatherCraftMessages);
 
-        if (storeByChannel)
-        {
-            Store.UpsertMessage(message);
+        // A database failure must not also cost the line its place on screen.
+        if (storeByChannel && TryStore(message))
             NoteArrival(message);
-        }
 
         var currentTabId = Plugin.CurrentTab.Identifier;
         var currentMatches = Plugin.CurrentTab.Matches(message);
@@ -615,6 +613,31 @@ public class MessageManager : IAsyncDisposable
                 if (tab.Identifier == currentTabId)
                     Plugin.ServerCore.SendNewMessage(message);
             }
+        }
+    }
+
+    // Message thread only, like ProcessMessage.
+    private bool StoreFailureLogged;
+    private long StoreFailureLoggedAt;
+
+    private bool TryStore(Message message)
+    {
+        try
+        {
+            Store.UpsertMessage(message);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            var now = Environment.TickCount64;
+            if (!StoreFailureLogged || now - StoreFailureLoggedAt >= 30_000)
+            {
+                StoreFailureLogged = true;
+                StoreFailureLoggedAt = now;
+                Plugin.Log.Error(ex, "Could not save a chat message to the database; it is still shown (repeats within 30 s are not logged)");
+            }
+
+            return false;
         }
     }
 
@@ -644,7 +667,16 @@ public class MessageManager : IAsyncDisposable
         if (Formats.TryGetValue(type, out var cached))
             return cached;
 
-        var formats = Sheets.LogKindSheet.GetRow((uint)type).Format.ToList();
+        // LogKind has fewer rows than ChatType can hold; an unknown kind keeps the message, without the
+        // name decoration, instead of throwing it away.
+        if (!Sheets.LogKindSheet.TryGetRow((uint)type, out var logKind))
+        {
+            Plugin.Log.Information($"LogKind row {(uint)type} does not exist; messages of this kind are shown without the sender name");
+            Formats[type] = NameFormatting.Empty();
+            return Formats[type];
+        }
+
+        var formats = logKind.Format.ToList();
         static bool IsStringParam(ReadOnlySePayload payload, byte num)
         {
             if (payload.MacroCode != MacroCode.String)

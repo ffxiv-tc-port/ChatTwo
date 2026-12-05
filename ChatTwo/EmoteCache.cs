@@ -168,23 +168,41 @@ public static class EmoteCache
             ImGui.Image(Texture!.Handle, size);
         }
 
+        private static string CachedFilePath(Emote emote)
+            => Path.Join(Plugin.Interface.ConfigDirectory.FullName, "EmoteCacheV1", $"{emote.Id}.{emote.ImageType}");
+
+        // A file that did not decode is dropped, so the next session downloads it again.
+        protected static void ForgetCachedFile(Emote emote)
+        {
+            try
+            {
+                File.Delete(CachedFilePath(emote));
+            }
+            catch (Exception)
+            {
+                // Best effort: the emote just stays broken, as before.
+            }
+        }
+
         public async Task<byte[]> LoadAsync(Emote emote)
         {
-            var dir = Path.Join(Plugin.Interface.ConfigDirectory.FullName, "EmoteCacheV1");
-            Directory.CreateDirectory(dir);
-
-            var filePath = Path.Join(dir, $"{emote.Id}.{emote.ImageType}");
+            var filePath = CachedFilePath(emote);
+            Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
             if (File.Exists(filePath))
             {
                 RawData = await File.ReadAllBytesAsync(filePath);
             }
             else
             {
-                var content = await ServerCore.HttpClient.GetAsync(EmotePath.Format(emote.Id));
+                // Only a complete, successful download is cached: an error page or a cut-off file would
+                // otherwise be read back from disk forever. Throwing leaves Failed handling to the caller.
+                using var content = await ServerCore.HttpClient.GetAsync(EmotePath.Format(emote.Id));
+                content.EnsureSuccessStatusCode();
                 RawData = await content.Content.ReadAsByteArrayAsync();
 
-                await using var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.Read);
-                stream.Write(RawData, 0, RawData.Length);
+                var partPath = filePath + ".part";
+                await File.WriteAllBytesAsync(partPath, RawData);
+                File.Move(partPath, filePath, true);
             }
 
             return RawData;
@@ -215,6 +233,7 @@ public static class EmoteCache
             catch (Exception ex)
             {
                 Failed = true;
+                ForgetCachedFile(emote);
                 Plugin.Log.Error(ex, $"Unable to load {emote.Code} with id {emote.Id}");
             }
         }
@@ -305,6 +324,7 @@ public static class EmoteCache
             catch (Exception ex)
             {
                 Failed = true;
+                ForgetCachedFile(emote);
                 Plugin.Log.Error(ex, $"Unable to load {emote.Code} with id {emote.Id}");
             }
         }

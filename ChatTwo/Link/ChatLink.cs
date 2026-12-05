@@ -82,8 +82,6 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
     internal string HostStartError { get; private set; } = string.Empty;
     internal string ClientConfigError { get; private set; } = string.Empty;
     internal IReadOnlyList<string> LocalAddresses { get; private set; } = [];
-    internal LinkHost? Host => host;
-    internal LinkClient? Client => client;
     internal bool HasKey
     {
         get

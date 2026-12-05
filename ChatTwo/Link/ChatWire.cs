@@ -293,15 +293,6 @@ internal sealed class OutgoingRing(int capacity)
     private readonly object gate = new();
     private readonly Queue<byte[]> items = new();
 
-    internal int Count
-    {
-        get
-        {
-            lock (gate)
-                return items.Count;
-        }
-    }
-
     internal void Add(byte[] encoded)
     {
         lock (gate)
@@ -310,12 +301,6 @@ internal sealed class OutgoingRing(int capacity)
             while (items.Count > capacity)
                 items.Dequeue();
         }
-    }
-
-    internal void Clear()
-    {
-        lock (gate)
-            items.Clear();
     }
 
     internal List<byte[]> Latest(int n)
@@ -561,15 +546,6 @@ internal sealed class SendQueue<T>(int capacity, TimeSpan interval)
     private readonly object gate = new();
     private readonly Queue<T> items = new();
     private long nextTicks = long.MinValue / 2;
-
-    internal int Count
-    {
-        get
-        {
-            lock (gate)
-                return items.Count;
-        }
-    }
 
     internal bool TryEnqueue(T item)
     {

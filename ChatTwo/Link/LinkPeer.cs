@@ -133,25 +133,19 @@ internal sealed class LinkConnection : IDisposable
     private readonly ConcurrentQueue<byte[]> outgoing = new();
     private readonly SemaphoreSlim wake = new(0);
     private long lastSentTicks = DateTime.UtcNow.Ticks;
-    private long lastReceivedTicks = DateTime.UtcNow.Ticks;
     private int queued;
     private int disposed;
 
     /// <summary>寫迴圈跟不上時最多排這麼多則；再多就丟（呼叫端看 <see cref="Post"/> 的回傳值計數）。</summary>
     internal const int MaxQueued = 512;
 
-    internal LinkConnection(LinkSession session, TcpClient client, string peerAddress, ILinkEndpoint endpoint, CancellationToken outer)
+    internal LinkConnection(LinkSession session, TcpClient client, ILinkEndpoint endpoint, CancellationToken outer)
     {
         this.session = session;
         this.client = client;
         this.endpoint = endpoint;
-        PeerAddress = peerAddress;
         cts = CancellationTokenSource.CreateLinkedTokenSource(outer);
     }
-
-    internal string PeerAddress { get; }
-
-    internal DateTime LastReceivedUtc => new(Interlocked.Read(ref lastReceivedTicks), DateTimeKind.Utc);
 
     internal bool IsOpen => Volatile.Read(ref disposed) == 0 && !cts.IsCancellationRequested;
 
@@ -214,7 +208,6 @@ internal sealed class LinkConnection : IDisposable
             while (!cts.IsCancellationRequested)
             {
                 var message = await session.ReceiveAsync(LinkTiming.IdleTimeout, cts.Token).ConfigureAwait(false);
-                Interlocked.Exchange(ref lastReceivedTicks, DateTime.UtcNow.Ticks);
                 if (message.Type is "ping" or "welcome")
                     continue;
                 if (!endpoint.Handle(this, message))
@@ -345,7 +338,6 @@ internal sealed class LinkHost : IDisposable
     }
 
     internal int Port { get; private set; }
-    internal bool IsListening => listener != null && Volatile.Read(ref disposed) == 0;
     internal PairingRequest? PendingPairing => pending;
 
     /// <summary>最近一次拒絕別人的原因代碼（畫面用）；連上後清空。</summary>
@@ -358,17 +350,6 @@ internal sealed class LinkHost : IDisposable
             lock (gate)
             {
                 return current is { IsOpen: true };
-            }
-        }
-    }
-
-    internal string PeerAddress
-    {
-        get
-        {
-            lock (gate)
-            {
-                return current is { IsOpen: true } c ? c.PeerAddress : string.Empty;
             }
         }
     }
@@ -489,7 +470,7 @@ internal sealed class LinkHost : IDisposable
             }
 
             var session = new LinkSession(stream, LinkSession.SessionKey(pk.Key, clientNonce, hostNonce), true);
-            var connection = new LinkConnection(session, socket, address, endpoint, cts.Token);
+            var connection = new LinkConnection(session, socket, endpoint, cts.Token);
             LinkConnection? replaced;
             lock (gate)
             {
@@ -946,7 +927,7 @@ internal sealed class LinkClient : IDisposable
             }
 
             var session = new LinkSession(stream, LinkSession.SessionKey(key.Key, clientNonce, hostNonce), false);
-            var connection = new LinkConnection(session, socket, hostEndpoint.Address.ToString(), endpoint, cts.Token);
+            var connection = new LinkConnection(session, socket, endpoint, cts.Token);
             handedOver = true;
             if (session.Open(firstFrame).Type != "welcome")
             {

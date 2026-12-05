@@ -190,8 +190,10 @@ public static class ImGuiUtil
 
     private static unsafe byte* FindFirstSpace(byte* text, byte* textEnd)
     {
+        // ASCII only: a byte >= 0x80 is part of a multi-byte character, and continuation bytes such
+        // as 0xA0 (the last byte of 你) would otherwise pass as U+00A0.
         for (var i = text; i < textEnd; i++)
-            if (char.IsWhiteSpace((char) *i))
+            if (*i < 0x80 && char.IsWhiteSpace((char) *i))
                 return i;
 
         return textEnd;

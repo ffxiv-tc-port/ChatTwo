@@ -373,11 +373,27 @@ internal sealed class LinkHost : IDisposable
 
     private async Task AcceptLoop(TcpListener l)
     {
+        var failures = 0;
         try
         {
             while (!cts.IsCancellationRequested)
             {
-                var socket = await l.AcceptTcpClientAsync(cts.Token).ConfigureAwait(false);
+                TcpClient socket;
+                try
+                {
+                    socket = await l.AcceptTcpClientAsync(cts.Token).ConfigureAwait(false);
+                    failures = 0;
+                }
+                catch (SocketException e)
+                {
+                    // One failed accept (e.g. a connection reset before it was taken) must not end
+                    // hosting; the pause keeps a listener that fails every time from spinning.
+                    if (++failures == 1 || failures % 60 == 0)
+                        endpoint.Log($"接受連線失敗（第 {failures} 次）：{e.SocketErrorCode}，繼續等待。");
+                    await Task.Delay(1000, cts.Token).ConfigureAwait(false);
+                    continue;
+                }
+
                 var remote = (socket.Client.RemoteEndPoint as IPEndPoint)?.Address;
                 if (!isAllowed(remote))
                 {

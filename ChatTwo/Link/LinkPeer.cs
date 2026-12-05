@@ -491,7 +491,24 @@ internal sealed class LinkHost : IDisposable
             Interlocked.Decrement(ref handshakes);
             counted = false;
             LastRefusal = string.Empty;
-            await connection.SendWelcome().ConfigureAwait(false);
+            try
+            {
+                await connection.SendWelcome().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Never ran: take it back out of `current` and close its socket here, since the
+                // finally below no longer owns the socket once it was handed over.
+                lock (gate)
+                {
+                    if (current == connection)
+                        current = null;
+                }
+
+                connection.Dispose();
+                throw;
+            }
+
             endpoint.Log($"另一台已連上{(replaced != null ? "（取代先前那條連線）" : string.Empty)}。");
             endpoint.Connected(connection);
 
@@ -926,7 +943,18 @@ internal sealed class LinkClient : IDisposable
             var session = new LinkSession(stream, LinkSession.SessionKey(key.Key, clientNonce, hostNonce), false);
             var connection = new LinkConnection(session, socket, endpoint, cts.Token);
             handedOver = true;
-            if (session.Open(firstFrame).Type != "welcome")
+            string firstType;
+            try
+            {
+                firstType = session.Open(firstFrame).Type;
+            }
+            catch
+            {
+                connection.Dispose();
+                throw;
+            }
+
+            if (firstType != "welcome")
             {
                 connection.Dispose();
                 throw new LinkProtocolException("no-welcome");

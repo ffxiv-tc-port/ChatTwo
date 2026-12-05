@@ -36,6 +36,10 @@ public sealed class Database : ISettingsTab
     private int CountRunning;
     private bool CountFailureLogged;
 
+    private FileInfo? OldDb;
+    private FileInfo? MigratedOldDb;
+    private long OldDbCheckedTicks;
+
     public void Draw(bool changed)
     {
         if (changed)
@@ -70,8 +74,17 @@ public sealed class Database : ISettingsTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        var old = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat.db"));
-        var migratedOld = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat-litedb.db"));
+        // Looked up every 5 seconds rather than every frame; FileInfo caches the answer in between.
+        var now = Environment.TickCount64;
+        if (OldDb == null || MigratedOldDb == null || now - OldDbCheckedTicks >= 5000)
+        {
+            OldDb = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat.db"));
+            MigratedOldDb = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat-litedb.db"));
+            OldDbCheckedTicks = now;
+        }
+
+        var old = OldDb;
+        var migratedOld = MigratedOldDb;
         if (old.Exists || migratedOld.Exists)
         {
             ImGui.TextUnformatted(Language.Options_Database_Old_Heading);

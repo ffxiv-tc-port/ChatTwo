@@ -60,12 +60,23 @@ public static class EmoteCache
             return;
 
         State = LoadingState.Loading;
+
+        // The online list is optional: without it the bundled SharedEmoteList.json still loads.
+        Emote[]? globalEmotes = null;
         try
         {
-            var global = await ServerCore.HttpClient.GetAsync(GlobalEmotes);
-            var globalList = await global.Content.ReadAsStringAsync();
+            using var global = await ServerCore.HttpClient.GetAsync(GlobalEmotes);
+            global.EnsureSuccessStatusCode();
+            globalEmotes = JsonSerializer.Deserialize<Emote[]>(await global.Content.ReadAsStringAsync());
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "BetterTTV global emote list could not be downloaded; using only the bundled list");
+        }
 
-            foreach (var emote in JsonSerializer.Deserialize<Emote[]>(globalList)!)
+        try
+        {
+            foreach (var emote in globalEmotes ?? [])
                 if (!NotWorking.Contains(emote.Code))
                     Cache.TryAdd(emote.Code, emote);
 
@@ -75,11 +86,14 @@ public static class EmoteCache
                     Cache.TryAdd(emote.Code, emote);
 
             SortedCodeArray = Cache.Keys.Order().ToArray();
-            Plugin.Log.Information($"BetterTTV emote cache ready: {SortedCodeArray.Length} emotes (static SharedEmoteList.json)");
+            Plugin.Log.Information($"BetterTTV emote cache ready: {SortedCodeArray.Length} emotes (online list: {(globalEmotes != null ? "yes" : "no")}, static SharedEmoteList.json)");
             State = LoadingState.Done;
         }
         catch (Exception ex)
         {
+            // Back to Unloaded so the next LoadData (settings save) tries again instead of staying stuck.
+            Cache.Clear();
+            State = LoadingState.Unloaded;
             Plugin.Log.Error(ex, "BetterTTV cache wasn't initialized");
         }
     }

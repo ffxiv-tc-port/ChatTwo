@@ -606,16 +606,41 @@ internal sealed class LinkHost : IDisposable
                 return;
             }
 
+            // Nothing is read while the user decides, so a client that gave up meanwhile is only
+            // noticed here; allowing it anyway would void the existing pairing for nothing.
+            if (PeerHasLeft(stream))
+            {
+                CryptographicOperations.ZeroMemory(key);
+                endpoint.Log("另一台在等待允許時已經離開，這次配對取消（原本的配對保留）。");
+                return;
+            }
+
+            // Saved before pair-ok is sent: the client reconnects with the new key right away. The old
+            // pairing is only dropped once pair-ok went out, and restored if sending it failed.
+            var previous = endpoint.PairedKey();
             var keyId = Convert.ToHexString(LinkCrypto.Random(8)).ToLowerInvariant();
             endpoint.SavePairedKey(keyId, key);
-            SwapCurrent(null)?.Dispose();
             var mac = LinkCrypto.Mac(key, "pair-ok", Encoding.ASCII.GetBytes(keyId), clientNonce, hostNonce);
-            await SendPlain(stream, LinkJson.Build("pair-ok", w =>
-            {
-                w.WriteString("keyId", keyId);
-                w.WriteBase64String("mac", mac);
-            })).ConfigureAwait(false);
             CryptographicOperations.ZeroMemory(key);
+            try
+            {
+                await SendPlain(stream, LinkJson.Build("pair-ok", w =>
+                {
+                    w.WriteString("keyId", keyId);
+                    w.WriteBase64String("mac", mac);
+                })).ConfigureAwait(false);
+            }
+            catch
+            {
+                if (previous is { } old)
+                    endpoint.SavePairedKey(old.KeyId, old.Key);
+                else
+                    endpoint.ClearPairedKey();
+                endpoint.Log("送不出配對確認，這次配對取消（原本的配對保留）。");
+                throw;
+            }
+
+            SwapCurrent(null)?.Dispose();
             endpoint.Log("已和另一台配對完成（舊的配對同時作廢）。");
         }
         finally
@@ -625,6 +650,22 @@ internal sealed class LinkHost : IDisposable
                 pending = null;
                 pendingDecision = null;
             }
+        }
+    }
+
+    // FIN received and nothing left to read＝the other side closed. Any error counts as gone too.
+    private static bool PeerHasLeft(Stream stream)
+    {
+        if (stream is not NetworkStream ns)
+            return false;
+
+        try
+        {
+            return ns.Socket.Poll(0, SelectMode.SelectRead) && ns.Socket.Available == 0;
+        }
+        catch (Exception)
+        {
+            return true;
         }
     }
 

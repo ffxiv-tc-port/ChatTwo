@@ -24,6 +24,7 @@ internal static class Program
 
         Run(nameof(PairingCodesMatchAndKeysAgree), PairingCodesMatchAndKeysAgree);
         Run(nameof(DeniedPairingStoresNoKey), DeniedPairingStoresNoKey);
+        Run(nameof(AbandonedPairingKeepsOldPairing), AbandonedPairingKeepsOldPairing);
         Run(nameof(WrongKeyIsRefused), WrongKeyIsRefused);
         Run(nameof(ReconnectNeedsNoPairing), ReconnectNeedsNoPairing);
         Run(nameof(NonPrivateAddressIsRefused), NonPrivateAddressIsRefused);
@@ -230,6 +231,36 @@ internal static class Program
             Check("denied: host keeps no key", hostEp.PairedKey() == null);
             Check("denied: client keeps no key", clientEp.PairedKey() == null);
             Check("denied: not connected", !host.IsConnected);
+        }
+        finally
+        {
+            client.Dispose();
+            host.Dispose();
+        }
+    }
+
+    // 第二台要求配對後、這台按允許前就離開：允許時不可作廢原本的配對、不可斷掉原本那條連線。
+    private static void AbandonedPairingKeepsOldPairing()
+    {
+        var (host, hostEp, port) = StartHost();
+        var (client, _) = StartClient(port);
+        try
+        {
+            Pair(host, client);
+            Check("abandoned: first pairing connects", WaitFor(() => host.IsConnected && client.IsConnected));
+            var before = hostEp.PairedKey();
+
+            var (second, _) = StartClient(port);
+            second.RequestPairing();
+            Check("abandoned: second request arrives", WaitFor(() => host.PendingPairing != null && second.PairCode.Length > 0));
+            second.Dispose();
+            Thread.Sleep(300);
+            host.ResolvePairing(true);
+            Thread.Sleep(500);
+
+            var after = hostEp.PairedKey();
+            Check("abandoned: host keeps the old key", after?.KeyId == before?.KeyId, $"{before?.KeyId} -> {after?.KeyId} {hostEp.AllLines()}");
+            Check("abandoned: old connection still up", host.IsConnected && client.IsConnected);
         }
         finally
         {

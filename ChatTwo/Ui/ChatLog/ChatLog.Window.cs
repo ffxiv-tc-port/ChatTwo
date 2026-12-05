@@ -435,7 +435,8 @@ public partial class ChatLog : Window, IChatWindow
         }
         catch (Exception ex)
         {
-            Plugin.Log.Error(ex, "Error drawing Chat Log window");
+            // Throttled: a draw failure tends to repeat every frame, each with a full stack trace.
+            GameFunctions.Chat.LogErrorThrottled("ChatLog/draw", ex, "Error drawing Chat Log window");
             // Prevent recurring draw failures from constantly trying to grab
             // input focus, which breaks every other ImGui window.
             InputHandler.Activate = false;
@@ -1352,7 +1353,7 @@ public partial class ChatLog : Window, IChatWindow
         }
         catch (Exception ex)
         {
-            Plugin.Log.Warning(ex, "Error drawing chat log");
+            GameFunctions.Chat.LogWarningThrottled("ChatLog/messageLog", ex, "Error drawing chat log");
         }
         finally
         {

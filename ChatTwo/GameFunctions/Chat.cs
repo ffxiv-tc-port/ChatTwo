@@ -192,6 +192,17 @@ public sealed unsafe class Chat : IDisposable
             Plugin.Log.Error(ex, message);
     }
 
+    internal static void LogWarningThrottled(string key, Exception ex, string message)
+    {
+        if (!PassThrottle(key, out var suppressed))
+            return;
+
+        if (suppressed > 0)
+            Plugin.Log.Warning(ex, $"{message} (+{suppressed} suppressed since the last message)");
+        else
+            Plugin.Log.Warning(ex, message);
+    }
+
     // 同一套節流，但走 Information：用在「不該發生、發生了要知道」但本身不是錯誤的觀測上。
     // Information 是刻意的——要使用者回報的診斷。
     internal static void LogInfoThrottled(string key, string message)

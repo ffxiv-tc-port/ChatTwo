@@ -380,7 +380,17 @@ public unsafe class KeybindManager : IDisposable {
         return bind != null && ComboPressed(source, bind.Key, bind.Modifier, modifierState: modifierState, modifiersOnly: modifiersOnly);
     }
 
-    private void HandleKeybinds(IFramework _ ) => HandleKeybinds(KeyboardSource.Game);
+    private void HandleKeybinds(IFramework _ )
+    {
+        try
+        {
+            HandleKeybinds(KeyboardSource.Game);
+        }
+        catch (Exception ex)
+        {
+            UpdateGuard.Report(nameof(KeybindManager), ex);
+        }
+    }
 
     public void HandleKeybinds(KeyboardSource source, bool ignoreChatOpen = false, bool modifiersOnly = false)
     {

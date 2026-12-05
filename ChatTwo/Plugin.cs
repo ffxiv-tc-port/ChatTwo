@@ -358,6 +358,18 @@ public sealed class Plugin : IDalamudPlugin
 
     private void FrameworkUpdate(IFramework framework)
     {
+        try
+        {
+            OnUpdate();
+        }
+        catch (Exception ex)
+        {
+            UpdateGuard.Report(nameof(Plugin), ex);
+        }
+    }
+
+    private void OnUpdate()
+    {
         ChatLink?.Pump();
 
         if (DeferredSaveFrames >= 0 && DeferredSaveFrames-- == 0)

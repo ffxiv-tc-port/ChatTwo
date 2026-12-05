@@ -200,6 +200,18 @@ public class MessageManager : IAsyncDisposable
 
     private void OnFrameworkUpdate(IFramework framework)
     {
+        try
+        {
+            DrainPendingSync();
+        }
+        catch (Exception ex)
+        {
+            UpdateGuard.Report(nameof(MessageManager), ex);
+        }
+    }
+
+    private void DrainPendingSync()
+    {
         var contentId = Plugin.PlayerState.ContentId;
         if (contentId != 0)
             LastContentId = contentId;

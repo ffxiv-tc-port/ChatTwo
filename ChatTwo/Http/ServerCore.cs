@@ -32,6 +32,18 @@ public class ServerCore : IAsyncDisposable
 
     private void FrameworkUpdate(IFramework _)
     {
+        try
+        {
+            SendUnreadChanges();
+        }
+        catch (Exception ex)
+        {
+            UpdateGuard.Report(nameof(ServerCore), ex);
+        }
+    }
+
+    private void SendUnreadChanges()
+    {
         // Every frame: an index loop, because Index() allocates an iterator and a boxed list enumerator per call.
         var tabs = Plugin.Config.Tabs;
         for (var idx = 0; idx < tabs.Count; idx++)

@@ -192,11 +192,10 @@ public class ServerCore : IAsyncDisposable
     }
     #endregion
 
+    // Also while the server is stopped: stored tokens do not expire, so a password reset that kept
+    // them would let the old sessions back in on the next start.
     public void InvalidateSessions()
     {
-        if (!HostContext.IsActive)
-            return;
-
         Plugin.Config.AuthStore.Clear();
         Plugin.SaveConfig();
     }

@@ -5,7 +5,6 @@ using ChatTwo.Resources;
 using ChatTwo.Ui.Handler;
 using ChatTwo.Util;
 using Dalamud.Interface.Style;
-using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -155,7 +154,7 @@ public class Popout : Window, IChatWindow
 
     public override void Draw()
     {
-        using var id = ImRaii.PushId($"popout-{Tab.Identifier}");
+        using var id = new IdScope($"popout-{Tab.Identifier}");
 
         LastWindowSize = ImGui.GetWindowSize();
         LastWindowPos = ImGui.GetWindowPos();
@@ -184,7 +183,7 @@ public class Popout : Window, IChatWindow
 
         if (Tab.FromOtherComputer && Plugin.ChatLink is { } link)
         {
-            using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
+            using (new StyleVarScope(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
                 link.DrawStatusLine(Tab);
 
             link.DrawChannelPicker(Tab);
@@ -199,7 +198,7 @@ public class Popout : Window, IChatWindow
         if (Tab.Channel is not null && (channelLocked || Tab.CurrentChannel.Channel is InputChannel.Invalid))
             Tab.CurrentChannel.SetChannel(Tab.Channel.Value);
 
-        using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
+        using (new StyleVarScope(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
             Plugin.ChatLog.DrawChannelName(Tab);
 
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Comment) && !channelLocked)
@@ -208,9 +207,9 @@ public class Popout : Window, IChatWindow
         if (channelLocked && ImGui.IsItemHovered())
             ImGuiUtil.Tooltip(Language.ChatLog_SwitcherDisabled);
 
-        using (var popup = ImRaii.Popup(ChatChannelPicker))
+        using (var popup = EndScope.Popup(ChatChannelPicker))
         {
-            if (popup)
+            if (popup.Success)
             {
                 foreach (var (name, channel) in GetValidPopupChannels())
                     if (ImGui.Selectable(name))

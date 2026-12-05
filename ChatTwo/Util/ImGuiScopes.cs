@@ -52,6 +52,13 @@ public readonly struct StyleColorScope : IDisposable
     }
 }
 
+public readonly struct IdScope : IDisposable
+{
+    public IdScope(ImU8String id) => ImGui.PushID(id);
+
+    public void Dispose() => ImGui.PopID();
+}
+
 // What a Begin* call opened, closed on Dispose under the same rule as the ImRaii object of the same name: a child
 // window always, everything else only when Begin returned true, a disabled block only when one was begun.
 public readonly struct EndScope : IDisposable

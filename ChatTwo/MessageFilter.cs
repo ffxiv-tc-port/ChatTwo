@@ -43,9 +43,7 @@ public class MessageFilter
         }
     }
 
-    public bool Blocks(string text) => BlocksFolded(MiddleDot.Fold(text));
-
-    /// <summary><see cref="Blocks(string)"/> on text that has already been through <see cref="MiddleDot.Fold"/>.</summary>
+    /// <summary>Whether this rule matches <paramref name="folded"/>: text that has already been through <see cref="MiddleDot.Fold"/>.</summary>
     internal bool BlocksFolded(ReadOnlySpan<char> folded)
     {
         if (!Enabled || Pattern.Length == 0 || folded.Length == 0)

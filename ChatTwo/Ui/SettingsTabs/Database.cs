@@ -178,7 +178,12 @@ public sealed class Database : ISettingsTab
         }
 
         if (ImGuiUtil.CtrlShiftButton("Inject 10,000 messages", "Ctrl+Shift: creates 10,000 unique messages (async)"))
-            new Thread(() => InsertMessages(10_000)).Start();
+        {
+            // Player state is read here, on the framework thread; the worker only gets the copies.
+            var playerName = Plugin.PlayerState.CharacterName;
+            var worldId = Plugin.PlayerState.HomeWorld.ValueNullable?.RowId ?? 0;
+            new Thread(() => InsertMessagesGuarded(10_000, playerName, worldId)).Start();
+        }
         ImGui.Spacing();
     }
 
@@ -211,14 +216,25 @@ public sealed class Database : ISettingsTab
         });
     }
 
-    private void InsertMessages(int count)
+    // An exception escaping a thread we created ends the game process, so the whole body is caught.
+    private void InsertMessagesGuarded(int count, string playerName, uint worldId)
+    {
+        try
+        {
+            InsertMessages(count, playerName, worldId);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "Injecting test messages failed");
+        }
+    }
+
+    private void InsertMessages(int count, string playerName, uint worldId)
     {
         Plugin.Log.Info($"Inserting {count} messages due to user request");
 
         // Generate
         var stopwatch = Stopwatch.StartNew();
-        var playerName = Plugin.PlayerState.CharacterName;
-        var worldId = Plugin.PlayerState.HomeWorld.ValueNullable?.RowId ?? 0;
         var senderSource = new SeStringBuilder()
             .AddText("<")
             .Add(new PlayerPayload(playerName, worldId))

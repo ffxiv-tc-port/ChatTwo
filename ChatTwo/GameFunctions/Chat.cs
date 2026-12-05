@@ -79,25 +79,46 @@ public sealed unsafe class Chat : IDisposable
         ReportMissing(ChatLogRefreshHook == null, nameof(ChatLogRefreshHook), "the game's own chat log takes the focus instead of Chat 2");
         ReportMissing(ContextMenuTellInForayHook == null, nameof(ContextMenuTellInForayHook), "the game's send-tell context menu entry in forays is not picked up");
 
+        ChangeChannelNameHook = CreateHook<AgentChatLog.Delegates.ChangeChannelName>((nint) AgentChatLog.MemberFunctionPointers.ChangeChannelName, ChangeChannelNameDetour, "AgentChatLog.ChangeChannelName", "the input line no longer follows the game's chat channel");
+        ReplyInSelectedChatModeHook = CreateHook<RaptureShellModule.Delegates.ReplyInSelectedChatMode>((nint) RaptureShellModule.MemberFunctionPointers.ReplyInSelectedChatMode, ReplyInSelectedChatModeDetour, "RaptureShellModule.ReplyInSelectedChatMode", "replying in the selected chat mode no longer switches Chat 2's channel");
+        SetChatLogTellTargetHook = CreateHook<RaptureShellModule.Delegates.SetContextTellTarget>((nint) RaptureShellModule.MemberFunctionPointers.SetContextTellTarget, SetContextTellTarget, "RaptureShellModule.SetContextTellTarget", "the game's send-tell context menu entry is not picked up");
+    }
+
+    // Contract: called once, by Plugin's constructor after every Plugin member the detours read
+    // (Functions, ChatLog, ServerCore, Config) is assigned. Until then no hook is live, so a detour
+    // can never run against a half-built plugin. Login is sampled on the framework thread because
+    // it calls the game's ChangeChannelName and the main-thread-only log throttle.
+    internal void Start()
+    {
         EnableHook(ChatLogRefreshHook, nameof(ChatLogRefreshHook));
         EnableHook(ContextMenuTellInForayHook, nameof(ContextMenuTellInForayHook));
-
-        // Each hook is stored before it is enabled: its detour reaches Original through the field.
-        ChangeChannelNameHook = CreateHook<AgentChatLog.Delegates.ChangeChannelName>((nint) AgentChatLog.MemberFunctionPointers.ChangeChannelName, ChangeChannelNameDetour, "AgentChatLog.ChangeChannelName", "the input line no longer follows the game's chat channel");
         EnableHook(ChangeChannelNameHook, "AgentChatLog.ChangeChannelName");
-
-        ReplyInSelectedChatModeHook = CreateHook<RaptureShellModule.Delegates.ReplyInSelectedChatMode>((nint) RaptureShellModule.MemberFunctionPointers.ReplyInSelectedChatMode, ReplyInSelectedChatModeDetour, "RaptureShellModule.ReplyInSelectedChatMode", "replying in the selected chat mode no longer switches Chat 2's channel");
         EnableHook(ReplyInSelectedChatModeHook, "RaptureShellModule.ReplyInSelectedChatMode");
-
-        SetChatLogTellTargetHook = CreateHook<RaptureShellModule.Delegates.SetContextTellTarget>((nint) RaptureShellModule.MemberFunctionPointers.SetContextTellTarget, SetContextTellTarget, "RaptureShellModule.SetContextTellTarget", "the game's send-tell context menu entry is not picked up");
         EnableHook(SetChatLogTellTargetHook, "RaptureShellModule.SetContextTellTarget");
 
         Plugin.ClientState.Login += Login;
-        Login();
+        Plugin.Framework.RunOnFrameworkThread(() =>
+        {
+            if (Disposed)
+                return;
+
+            try
+            {
+                Login();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.Error(ex, "Chat: could not sample the current channel after load");
+            }
+        });
     }
+
+    // Read on the framework thread by the deferred Login above; Dispose may run on another thread.
+    private volatile bool Disposed;
 
     public void Dispose()
     {
+        Disposed = true;
         Plugin.ClientState.Login -= Login;
 
         SetChatLogTellTargetHook?.Dispose();
@@ -710,7 +731,7 @@ public sealed unsafe class Chat : IDisposable
         }
 
         var target = Plugin.CurrentTab.CurrentChannel.TempTellTarget ?? Plugin.CurrentTab.CurrentChannel.TellTarget;
-        Plugin.Functions.Chat.SetChannel(channel.Value, target);
+        SetChannel(channel.Value, target);
     }
 
     private void SetChannel(InputChannel channel, TellTarget? tellTarget = null)

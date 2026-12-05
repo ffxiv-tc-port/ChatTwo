@@ -181,6 +181,9 @@ public sealed class Plugin : IDalamudPlugin
             if (Interface.Reason is not PluginLoadReason.Boot)
                 MessageManager.FilterAllTabsAsync();
 
+            // Last on purpose: the game hooks' detours read Functions, ChatLog and ServerCore.
+            Functions.Chat.Start();
+
             Framework.Update += FrameworkUpdate;
             Interface.UiBuilder.Draw += Draw;
             Interface.LanguageChanged += LanguageChanged;

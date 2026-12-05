@@ -52,8 +52,24 @@ public sealed class TypingIpc : IDisposable
 
         HasState = true;
         LastState = state;
-        StateChangedGate.SendMessage(state);
+
+        // Runs inside Plugin.Draw; a subscriber's exception must not reach Dalamud's draw handler.
+        // Logged once: the state changes on every keystroke, and so would the failure.
+        try
+        {
+            StateChangedGate.SendMessage(state);
+        }
+        catch (Exception ex)
+        {
+            if (SubscriberFailureLogged)
+                return;
+
+            SubscriberFailureLogged = true;
+            Plugin.Log.Error(ex, "IPC: a ChatTwo.ChatInputStateChanged subscriber threw (not logged again this session)");
+        }
     }
+
+    private bool SubscriberFailureLogged;
 
     public void Dispose()
     {

@@ -116,8 +116,10 @@ public class AutoCompleteHandler
             if (!clicked)
                 continue;
 
-            var before = InputHandler.ChatInput[..AutoCompleteInfo.StartPos];
-            var after = InputHandler.ChatInput[AutoCompleteInfo.EndPos..];
+            var input = InputHandler.ChatInput;
+            var endPos = Math.Min(AutoCompleteInfo.EndPos, input.Length);
+            var before = input[..Math.Min(AutoCompleteInfo.StartPos, endPos)];
+            var after = input[endPos..];
             var replacement = $"<at:{entry.Group},{entry.Row}>";
             InputHandler.ChatInput = $"{before}{replacement}{after}";
             ImGui.CloseCurrentPopup();
@@ -133,12 +135,12 @@ public class AutoCompleteHandler
         ImGui.SetScrollFromPosY(selectedPos - ImGui.GetWindowPos().Y);
     }
 
-    private int AutoCompleteCallback(scoped ref ImGuiInputTextCallbackData data)
+    private unsafe int AutoCompleteCallback(scoped ref ImGuiInputTextCallbackData data)
     {
         if (FixCursor && AutoCompleteInfo != null)
         {
             FixCursor = false;
-            data.CursorPos = AutoCompleteInfo.ToComplete.Length;
+            data.CursorPos = Utf8Cursor.CharToByte(new ReadOnlySpan<byte>(data.Buf, data.BufTextLen), AutoCompleteInfo.ToComplete.Length);
             data.SelectionStart = data.SelectionEnd = data.CursorPos;
         }
 

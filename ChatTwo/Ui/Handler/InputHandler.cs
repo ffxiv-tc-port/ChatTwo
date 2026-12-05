@@ -1,5 +1,5 @@
 ﻿using System.Numerics;
-using System.Runtime.InteropServices;
+using System.Text;
 using ChatTwo.Code;
 using ChatTwo.GameFunctions;
 using ChatTwo.GameFunctions.Types;
@@ -200,35 +200,20 @@ public class InputHandler
             UIGlobals.PlaySoundEffect(ChatOpenSfx);
         }
 
+        var buf = new ReadOnlySpan<byte>(data.Buf, data.BufTextLen);
+
         // Set the cursor pos to the user selected
         if (Plugin.InputPreview.SelectedCursorPos != -1)
         {
-            data.CursorPos = Plugin.InputPreview.SelectedCursorPos;
+            data.CursorPos = Utf8Cursor.CharToByte(buf, Plugin.InputPreview.SelectedCursorPos);
             Plugin.InputPreview.SelectedCursorPos = -1;
         }
 
-        CursorPos = data.CursorPos;
+        CursorPos = Utf8Cursor.ByteToChar(buf, data.CursorPos);
         if (data.EventFlag == ImGuiInputTextFlags.CallbackCompletion)
         {
-            if (data.CursorPos == 0)
-            {
-                AutoCompleteHandler.AutoCompleteInfo = new AutoCompleteInfo(string.Empty, data.CursorPos, data.CursorPos);
-                AutoCompleteHandler.AutoCompleteOpen = true;
-                AutoCompleteHandler.AutoCompleteSelection = 0;
-
-                return 0;
-            }
-
-            int white;
-            for (white = data.CursorPos - 1; white >= 0; white--)
-                if (data.Buf[white] == ' ')
-                    break;
-
-            var start = data.Buf + white + 1;
-            var end = data.CursorPos - white - 1;
-            var utf8Message = Marshal.PtrToStringUTF8((nint)start, end);
-            var correctedCursor = data.CursorPos - (end - utf8Message.Length);
-            AutoCompleteHandler.AutoCompleteInfo = new AutoCompleteInfo(utf8Message, white + 1, correctedCursor);
+            var (toComplete, start, end) = Utf8Cursor.CompletionSpan(Encoding.UTF8.GetString(buf), CursorPos);
+            AutoCompleteHandler.AutoCompleteInfo = new AutoCompleteInfo(toComplete, start, end);
             AutoCompleteHandler.AutoCompleteOpen = true;
             AutoCompleteHandler.AutoCompleteSelection = 0;
             return 0;
@@ -241,7 +226,7 @@ public class InputHandler
         if (Activate)
         {
             Activate = false;
-            data.CursorPos = ActivatePos > -1 ? ActivatePos : ChatInput.Length;
+            data.CursorPos = Utf8Cursor.CharToByte(buf, ActivatePos > -1 ? ActivatePos : ChatInput.Length);
             data.SelectionStart = data.SelectionEnd = data.CursorPos;
             ActivatePos = -1;
         }

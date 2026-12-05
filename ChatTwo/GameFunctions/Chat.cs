@@ -365,9 +365,15 @@ public sealed unsafe class Chat : IDisposable
         if (Plugin.CurrentTab.InputDisabled)
             return ChatLogRefreshHook!.OriginalDisposeSafe(log, valueCount, value);
 
-        // 閘門維持上游原樣：valueCount 必須正好是 0x31＝49。
-        if (valueCount != 0x31 || value == null || value->UInt is not (0x05 or 0x0C))
+        // 閘門維持上游原樣：values[0] 是 5／0xC 且 valueCount 正好是 0x31＝49。values[0] 只在 valueCount≥1 時讀。
+        if (valueCount == 0 || value == null || value->UInt is not (0x05 or 0x0C))
             return ChatLogRefreshHook!.OriginalDisposeSafe(log, valueCount, value);
+
+        if (valueCount != 0x31)
+        {
+            ReportUnexpectedValueCount(valueCount);
+            return ChatLogRefreshHook!.OriginalDisposeSafe(log, valueCount, value);
+        }
 
         if (Plugin.Functions.KeybindManager.DirectChat && LastTypedCharacter != null)
         {
@@ -399,10 +405,9 @@ public sealed unsafe class Chat : IDisposable
 
         string? addIfNotPresent = null;
 
-        // `value + AddIndex` 的上界：第二個參數就是 valueCount，上面的閘門 `valueCount != 0x31` 保證走到這裡時
-        // valueCount 是 49，而 AddIndex 是 2；遊戲自己的處理常式也無條件讀 values[2]。
-        // 仍補一道 fail-safe 上界：AVE 是 try/catch 與 HookSafety 都攔不到的，唯一有效的防護是「解參考之前先擋」。
-        // 改版哪天讓 valueCount 不再是 49，這裡就跳過這一筆（不讀、不擲例外）。
+        // `value + AddIndex` 的上界：上面的閘門保證走到這裡時 valueCount 是 49，而 AddIndex 是 2。
+        // 仍補一道 fail-safe 上界：AVE 是 try/catch 與 HookSafety 都攔不到的，唯一有效的防護是「解參考之前先擋」；
+        // 閘門日後若放寬，這裡仍會擋住不足 3 個值的情況。
         const int AddIndex = 2;
         if (valueCount > AddIndex)
         {
@@ -413,16 +418,6 @@ public sealed unsafe class Chat : IDisposable
                 if (add.Length > 0)
                     addIfNotPresent = add;
             }
-        }
-        else
-        {
-            // 這一行「不應該」出現：上面的閘門要求 valueCount == 0x31，而 0x31 > 2。
-            // 真的印出來就代表閘門假設已經不成立（要使用者回報的診斷）。
-            LogInfoThrottled(
-                "ChatLogRefresh/valueCount",
-                $"[ChatTwo] AddonChatLog.OnRefresh 的 valueCount={valueCount}（原值），"
-                + $"小於等於 {AddIndex}，已跳過附加字串的讀取。閘門假設（valueCount==0x31）"
-                + "已不成立，請回報這一行。");
         }
 
         // fail-closed: Original is kept OUTSIDE the try. Everything this try guards is ChatTwo's own
@@ -455,6 +450,16 @@ public sealed unsafe class Chat : IDisposable
 
         // prevent the game from focusing the chat log
         return 1;
+    }
+
+    // 打開聊天的那種 refresh（values[0] 是 5／0xC）值個數不是 49＝改版後閘門對不上，Chat 2 不會接手開聊天。
+    // 每種值個數只記一次（Information：要使用者回報的診斷）；只在主執行緒（detour）呼叫。
+    private readonly HashSet<ushort> ReportedValueCounts = [];
+
+    private void ReportUnexpectedValueCount(ushort valueCount)
+    {
+        if (ReportedValueCounts.Add(valueCount))
+            Plugin.Log.Information($"[ChatTwo] AddonChatLog.OnRefresh 的開聊天事件 valueCount={valueCount}（預期 49），已交還遊戲處理、Chat 2 不接手開聊天。若之後按 Enter 不會打開 Chat 2 的輸入列，請回報這一行。");
     }
 
     private CStringPointer ChangeChannelNameDetour(AgentChatLog* agent)

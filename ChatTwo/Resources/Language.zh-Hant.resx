@@ -1911,4 +1911,10 @@
   <data name="Link_Pair_Notice" xml:space="preserve">
     <value>[Chat 2] 另一台要求配對（代碼 {0}），請在 2 分鐘內到設定的「兩台串接」頁按允許。</value>
   </data>
+  <data name="Options_SlowFrameDiagnostics_Name" xml:space="preserve">
+    <value>記錄繪製慢幀診斷</value>
+  </data>
+  <data name="Options_SlowFrameDiagnostics_Description" xml:space="preserve">
+    <value>開啟時，只要聊天視窗有一幀繪製超過 8 毫秒，每分鐘最多在記錄檔（dalamud.log）寫一行統計，方便回報卡頓。關閉時不做這些每幀計時。</value>
+  </data>
 </root>

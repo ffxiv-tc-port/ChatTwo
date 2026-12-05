@@ -96,6 +96,10 @@ public class Configuration : IPluginConfiguration
     /// </summary>
     public List<MessageFilter> DatabaseMessageFilters = [];
     public bool SortAutoTranslate;
+
+    // Off by default, and a missing key also reads as off: the per-frame timing behind it is only
+    // worth its cost while someone is chasing a stutter.
+    public bool SlowFrameDiagnostics;
     public bool CollapseDuplicateMessages;
     public bool CollapseKeepUniqueLinks;
     public bool PlaySounds = true;
@@ -248,6 +252,7 @@ public class Configuration : IPluginConfiguration
         CrossCharacterMessages = other.CrossCharacterMessages;
         DatabaseMessageFilters = other.DatabaseMessageFilters.Select(f => f.Clone()).ToList();
         SortAutoTranslate = other.SortAutoTranslate;
+        SlowFrameDiagnostics = other.SlowFrameDiagnostics;
         CollapseDuplicateMessages = other.CollapseDuplicateMessages;
         CollapseKeepUniqueLinks = other.CollapseKeepUniqueLinks;
         PlaySounds = other.PlaySounds;

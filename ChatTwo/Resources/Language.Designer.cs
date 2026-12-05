@@ -3445,6 +3445,24 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to When enabled, whenever drawing the chat window takes longer than 8 ms in a frame....
+        /// </summary>
+        internal static string Options_SlowFrameDiagnostics_Description {
+            get {
+                return ResourceManager.GetString("Options_SlowFrameDiagnostics_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Log slow-frame diagnostics.
+        /// </summary>
+        internal static string Options_SlowFrameDiagnostics_Name {
+            get {
+                return ResourceManager.GetString("Options_SlowFrameDiagnostics_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Sort the Auto Translate list.
         /// </summary>
         internal static string Options_SortAutoTranslate_Name {

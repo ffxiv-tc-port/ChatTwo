@@ -58,5 +58,9 @@ public sealed class Miscellaneous(Configuration mutable) : ISettingsTab
         ImGui.Checkbox(Language.Options_SortAutoTranslate_Name, ref Mutable.SortAutoTranslate);
         ImGuiUtil.HelpText(Language.Options_SortAutoTranslate_Description);
         ImGui.Spacing();
+
+        ImGui.Checkbox(Language.Options_SlowFrameDiagnostics_Name, ref Mutable.SlowFrameDiagnostics);
+        ImGuiUtil.HelpText(Language.Options_SlowFrameDiagnostics_Description);
+        ImGui.Spacing();
     }
 }

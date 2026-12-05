@@ -1910,4 +1910,10 @@ Your old database can still be recovered, please contact the plugin author for h
     <data name="Link_Pair_Notice" xml:space="preserve">
         <value>[Chat 2] The other computer asks to pair (code {0}). Allow it in Settings, Two-PC link, within 2 minutes.</value>
     </data>
+    <data name="Options_SlowFrameDiagnostics_Name">
+        <value>Log slow-frame diagnostics</value>
+    </data>
+    <data name="Options_SlowFrameDiagnostics_Description">
+        <value>When enabled, whenever drawing the chat window takes longer than 8 ms in a frame, a summary line is written to the log (dalamud.log) at most once a minute, to help report stutters. When disabled, this per-frame timing is skipped.</value>
+    </data>
 </root>

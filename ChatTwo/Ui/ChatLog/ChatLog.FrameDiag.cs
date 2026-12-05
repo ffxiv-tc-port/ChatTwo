@@ -94,8 +94,32 @@ public partial class ChatLog
     // Environment.TickCount64 of the last line; 0 = none yet, which lets the first slow frame be written at once.
     private long LastSlowLogMs;
 
+    // Read once per frame so Begin and End agree. When the option is switched back on after being off,
+    // the window restarts from then instead of reporting across the time it was off.
+    private bool FrameDiagOn;
+    private bool FrameDiagWasOff;
+
     private void BeginFrameDiag()
     {
+        FrameDiagOn = Plugin.Config.SlowFrameDiagnostics;
+        if (!FrameDiagOn)
+        {
+            FrameDiagWasOff = true;
+            return;
+        }
+
+        if (FrameDiagWasOff)
+        {
+            FrameDiagWasOff = false;
+            SlowFrames = 0;
+            FramesSinceSlowLog = 0;
+            SlowTicksSum = 0;
+            NormalCycles = 0;
+            NormalTicks = 0;
+            WorstSlowFrame = default;
+            LastSlowLogMs = Environment.TickCount64;
+        }
+
         FrameDiag = default;
         FrameDiag.Gen0 = GC.CollectionCount(0);
         FrameDiag.Gen2 = GC.CollectionCount(2);
@@ -107,6 +131,9 @@ public partial class ChatLog
 
     public void EndFrameDiag()
     {
+        if (!FrameDiagOn)
+            return;
+
         FrameDiag.Ticks = Stopwatch.GetTimestamp() - FrameDiagStart;
         FrameDiag.Cycles = ThreadCycles() - FrameDiag.Cycles;
         FrameDiag.PageFaults = PageFaultCount() - FrameDiag.PageFaults;

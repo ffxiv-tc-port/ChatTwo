@@ -1480,7 +1480,9 @@ public partial class ChatLog : Window, IChatWindow
         {
             var name = tab.Name;
             Plugin.SettingsWindow.MirrorTabEdit(identifier, mirror => mirror.Name = name);
-            anyChanged = true;
+
+            // Typing changes the name on every keystroke: save once the typing stops.
+            Plugin.DeferredSaveFrames = 60;
         }
 
         // The last tab cannot be deleted: with no tabs left, tab switching and the input line lose their target.

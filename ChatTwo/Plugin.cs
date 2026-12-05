@@ -228,6 +228,10 @@ public sealed class Plugin : IDalamudPlugin
         Interface.UiBuilder.Draw -= Draw;
         Framework.Update -= FrameworkUpdate;
 
+        // A deferred save that has not come due yet would otherwise be lost with the unload.
+        if (DeferredSaveFrames >= 0 && Config != null)
+            SaveConfig();
+
         // IPC 註銷／退訂放在會碰原生或視窗的步驟之前：那些步驟擲例外時，留在 CallGate 上的委派會釘住整個舊版本。
         TypingIpc?.Dispose();
         ExtraChat?.Dispose();

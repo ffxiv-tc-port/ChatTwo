@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Numerics;
 using ChatTwo.Code;
 using ChatTwo.Resources;
 using ChatTwo.Ui.Handler;

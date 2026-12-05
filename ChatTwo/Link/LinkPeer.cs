@@ -419,8 +419,7 @@ internal sealed class LinkHost : IDisposable
         {
             socket.NoDelay = true;
             var stream = socket.GetStream();
-            var first = LinkMessage.Parse(await LinkFrames.ReadAsync(stream, LinkFrames.MaxPreAuthFrame,
-                LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false));
+            var first = await LinkFrames.ReadPlainAsync(stream, LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false);
             if (first.Type is not ("pair" or "hello"))
                 return;
 
@@ -458,8 +457,7 @@ internal sealed class LinkHost : IDisposable
                 w.WriteBase64String("hp", hostProof);
             })).ConfigureAwait(false);
 
-            var auth = LinkMessage.Parse(await LinkFrames.ReadAsync(stream, LinkFrames.MaxPreAuthFrame,
-                LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false));
+            var auth = await LinkFrames.ReadPlainAsync(stream, LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false);
             if (auth.Type != "auth"
                 || !LinkCrypto.Equal(auth.Bytes("cp", 32, 32), LinkCrypto.Mac(pk.Key, "client-proof", clientNonce, hostNonce)))
             {
@@ -471,13 +469,7 @@ internal sealed class LinkHost : IDisposable
 
             var session = new LinkSession(stream, LinkSession.SessionKey(pk.Key, clientNonce, hostNonce), true);
             var connection = new LinkConnection(session, socket, endpoint, cts.Token);
-            LinkConnection? replaced;
-            lock (gate)
-            {
-                replaced = current;
-                current = connection;
-            }
-
+            var replaced = SwapCurrent(connection);
             replaced?.Dispose();
             handedOver = true;
             Interlocked.Decrement(ref handshakes);
@@ -583,14 +575,7 @@ internal sealed class LinkHost : IDisposable
 
             var keyId = Convert.ToHexString(LinkCrypto.Random(8)).ToLowerInvariant();
             endpoint.SavePairedKey(keyId, key);
-            LinkConnection? old;
-            lock (gate)
-            {
-                old = current;
-                current = null;
-            }
-
-            old?.Dispose();
+            SwapCurrent(null)?.Dispose();
             var mac = LinkCrypto.Mac(key, "pair-ok", Encoding.ASCII.GetBytes(keyId), clientNonce, hostNonce);
             await SendPlain(stream, LinkJson.Build("pair-ok", w =>
             {
@@ -626,15 +611,19 @@ internal sealed class LinkHost : IDisposable
     internal void Revoke()
     {
         endpoint.ClearPairedKey();
-        LinkConnection? old;
+        SwapCurrent(null)?.Dispose();
+        endpoint.Log("已撤銷配對並斷開連線。");
+    }
+
+    /// <summary>換上 <paramref name="next"/>，回傳換下來的那條（呼叫端在鎖外收掉它）。</summary>
+    private LinkConnection? SwapCurrent(LinkConnection? next)
+    {
         lock (gate)
         {
-            old = current;
-            current = null;
+            var old = current;
+            current = next;
+            return old;
         }
-
-        old?.Dispose();
-        endpoint.Log("已撤銷配對並斷開連線。");
     }
 
     private static Task SendPlain(Stream stream, byte[] json)
@@ -671,14 +660,7 @@ internal sealed class LinkHost : IDisposable
         }
 
         ResolvePairing(false);
-        LinkConnection? old;
-        lock (gate)
-        {
-            old = current;
-            current = null;
-        }
-
-        old?.Dispose();
+        SwapCurrent(null)?.Dispose();
         try
         {
             Task.WaitAll([.. tasks.Keys], LinkTiming.DisposeWait);
@@ -893,8 +875,7 @@ internal sealed class LinkClient : IDisposable
                 w.WriteBase64String("cn", clientNonce);
             }), cts.Token).ConfigureAwait(false);
 
-            var reply = LinkMessage.Parse(await LinkFrames.ReadAsync(stream, LinkFrames.MaxPreAuthFrame,
-                LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false));
+            var reply = await LinkFrames.ReadPlainAsync(stream, LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false);
             if (reply.Type == "reject")
             {
                 var detail = RejectDetail(reply);
@@ -1016,8 +997,7 @@ internal sealed class LinkClient : IDisposable
                 w.WriteBase64String("cn", clientNonce);
             }), cts.Token).ConfigureAwait(false);
 
-            var wait = LinkMessage.Parse(await LinkFrames.ReadAsync(stream, LinkFrames.MaxPreAuthFrame,
-                LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false));
+            var wait = await LinkFrames.ReadPlainAsync(stream, LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false);
             if (wait.Type != "pair-wait")
             {
                 SetState(ClientLinkState.Rejected, wait.Type == "reject" ? RejectDetail(wait) : LinkAddress.CleanCode(wait.Type));
@@ -1039,8 +1019,8 @@ internal sealed class LinkClient : IDisposable
             PairCode = LinkCrypto.PairingCode(clientPublic, hostPublic, clientNonce, hostNonce);
             SetState(ClientLinkState.Pairing, string.Empty);
 
-            var answer = LinkMessage.Parse(await LinkFrames.ReadAsync(stream, LinkFrames.MaxPreAuthFrame,
-                LinkTiming.PairingWait + LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false));
+            var answer = await LinkFrames.ReadPlainAsync(stream, LinkTiming.PairingWait + LinkTiming.HandshakeTimeout, cts.Token)
+                .ConfigureAwait(false);
             PairCode = string.Empty;
             if (answer.Type != "pair-ok")
             {

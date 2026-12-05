@@ -59,6 +59,10 @@ internal static class LinkFrames
         }
     }
 
+    /// <summary>認證前的一則：讀一個訊框（上限 <see cref="MaxPreAuthFrame"/>）並拆成訊息。</summary>
+    internal static async Task<LinkMessage> ReadPlainAsync(Stream stream, TimeSpan timeout, CancellationToken ct)
+        => LinkMessage.Parse(await ReadAsync(stream, MaxPreAuthFrame, timeout, ct).ConfigureAwait(false));
+
     private static async Task ReadExactAsync(Stream stream, byte[] buffer, CancellationToken ct)
     {
         var offset = 0;

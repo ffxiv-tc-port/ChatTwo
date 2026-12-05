@@ -484,15 +484,16 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
         PostResult(request.Id, why);
     }
 
-    private void PostResult(int id, string? why)
-    {
-        connection?.Post(LinkJson.Build("send-result", w =>
+    private void PostResult(int id, string? why) => connection?.Post(SendResultFrame(id, why));
+
+    /// <summary>代送結果：<paramref name="why"/> 為 null＝已送出，否則是拒絕原因代碼。</summary>
+    private static byte[] SendResultFrame(int id, string? why)
+        => LinkJson.Build("send-result", w =>
         {
             w.WriteNumber("id", id);
             w.WriteBoolean("ok", why == null);
             w.WriteString("why", why ?? string.Empty);
-        }));
-    }
+        });
 
     private static string WorldName(uint world)
         => world != 0 && Sheets.WorldSheet.TryGetRow(world, out var row) ? row.Name.ToString() : string.Empty;
@@ -668,12 +669,7 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
             return;
         Interlocked.Increment(ref sendRefused);
         Plugin.Log.Information($"{LogTag} 拒絕替另一台送出聊天 #{id}：{why}。");
-        conn.Post(LinkJson.Build("send-result", w =>
-        {
-            w.WriteNumber("id", id);
-            w.WriteBoolean("ok", false);
-            w.WriteString("why", why);
-        }));
+        conn.Post(SendResultFrame(id, why));
     }
 
     // =====================================================================

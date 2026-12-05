@@ -522,8 +522,14 @@ public class Tab
                 foreach (var message in messages)
                     AddLocked(message);
 
-                SortLocked();
-                Edits++;
+                // Only a real reorder is an edit: when the list is already in date order (nothing added, or
+                // everything added landed in order at the end) the draw loop sees a plain append.
+                if (!IsSortedLocked())
+                {
+                    SortLocked();
+                    Edits++;
+                }
+
                 PruneMaxLocked(max);
             }
             finally
@@ -583,6 +589,17 @@ public class Tab
             {
                 LockSlim.Release();
             }
+        }
+
+        // A linear scan: far cheaper than the sort it saves. The whole list is checked, so a list that
+        // is out of order for any reason still gets sorted, as before.
+        private bool IsSortedLocked()
+        {
+            for (var i = 1; i < Messages.Count; i++)
+                if (Messages[i - 1].Date > Messages[i].Date)
+                    return false;
+
+            return true;
         }
 
         private void SortLocked()

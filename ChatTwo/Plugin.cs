@@ -250,6 +250,7 @@ public sealed class Plugin : IDalamudPlugin
         Commands?.Dispose();
 
         EmoteCache.Dispose();
+        FontManager?.MarkUnloaded();
 
         // These two are independent subsystems (SQLite message store vs. web server host), so
         // run their (each internally-bounded) async teardown in parallel instead of back-to-back

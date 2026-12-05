@@ -123,6 +123,17 @@ public class FontManager
 
     public void BuildFonts()
     {
+        // The atlas keeps building every handle it ever made, so the replaced ones are disposed. Not
+        // right away: this runs from the settings window's Draw, inside a Push() of the old handle.
+        IFontHandle?[] replaced = Axis == null ? [] : [Axis, AxisItalic, FontAwesome, RegularFont, ItalicFont];
+        if (replaced.Length > 0)
+            Plugin.Framework.RunOnTick(() =>
+            {
+                // Delayed work outlives an unload; by then the atlas already took the handles down.
+                if (!Unloaded)
+                    DisposeHandles(replaced);
+            }, delayTicks: 1);
+
         SetUpRanges();
 
         Axis = Plugin.Interface.UiBuilder.FontAtlas.NewGameFontHandle(new GameFontStyle(GameFontFamily.Axis, SizeInPx(Plugin.Config.FontSizeV2)));
@@ -184,6 +195,25 @@ public class FontManager
         else
         {
             ItalicFont = null;
+        }
+    }
+
+    private volatile bool Unloaded;
+
+    public void MarkUnloaded() => Unloaded = true;
+
+    private static void DisposeHandles(IFontHandle?[] handles)
+    {
+        foreach (var handle in handles)
+        {
+            try
+            {
+                handle?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.Warning(ex, "Could not dispose a replaced font handle");
+            }
         }
     }
 

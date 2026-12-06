@@ -319,6 +319,7 @@ internal static class LinkReasons
     internal const string NotPrivate = "not-private";
     internal const string PairDenied = "pair-denied";
     internal const string PairMac = "pair-mac";
+    internal const string PairCommit = "pair-commit";
     internal const string Busy = "busy";
     internal const string NoResponse = "no-response";
 }
@@ -556,10 +557,13 @@ internal sealed class LinkHost : IDisposable
         }
     }
 
+    /// <summary>
+    /// 配對：連線端先只送承諾 → 主機回自己的公開金鑰與亂數 → 連線端才揭露 → 主機驗承諾，不符就中止。
+    /// 代碼要等揭露驗過才算、才顯示：中間人在定下自己的值之前看不到任何一邊的完整輸入。
+    /// </summary>
     private async Task HandlePairing(Stream stream, LinkMessage first, string address)
     {
-        var clientPublic = first.Bytes("pub", 32, 256);
-        var clientNonce = first.Bytes("cn", LinkCrypto.NonceBytes, LinkCrypto.NonceBytes);
+        var commit = first.Bytes("c", 32, 32);
         TaskCompletionSource<bool>? decision = null;
         lock (gate)
         {
@@ -578,6 +582,25 @@ internal sealed class LinkHost : IDisposable
         {
             var hostPublic = ecdh.ExportSubjectPublicKeyInfo();
             var hostNonce = LinkCrypto.Random(LinkCrypto.NonceBytes);
+            await SendPlain(stream, LinkJson.Build("pair-wait", w =>
+            {
+                w.WriteBase64String("pub", hostPublic);
+                w.WriteBase64String("hn", hostNonce);
+            })).ConfigureAwait(false);
+
+            var reveal = await LinkFrames.ReadPlainAsync(stream, LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false);
+            if (reveal.Type != "pair-reveal")
+                throw new LinkProtocolException("no-reveal");
+            var clientPublic = reveal.Bytes("pub", 32, 256);
+            var clientNonce = reveal.Bytes("cn", LinkCrypto.NonceBytes, LinkCrypto.NonceBytes);
+            if (!LinkCrypto.CommitMatches(commit, clientPublic, clientNonce))
+            {
+                LastRefusal = LinkReasons.PairCommit;
+                endpoint.Log("配對中止：另一台揭露的值和先前的承諾不符（可能有人在中間）。");
+                await Reject(stream, LinkReasons.PairCommit).ConfigureAwait(false);
+                return;
+            }
+
             byte[] key;
             try
             {
@@ -594,11 +617,6 @@ internal sealed class LinkHost : IDisposable
                 pending = new PairingRequest(address, code, DateTime.UtcNow + LinkTiming.PairingWait);
             }
 
-            await SendPlain(stream, LinkJson.Build("pair-wait", w =>
-            {
-                w.WriteBase64String("pub", hostPublic);
-                w.WriteBase64String("hn", hostNonce);
-            })).ConfigureAwait(false);
             endpoint.Log("另一台要求配對，等這台按允許或拒絕。");
 
             bool allowed;
@@ -934,6 +952,12 @@ internal sealed class LinkClient : IDisposable
         }
     }
 
+    private void LogVersionRefusal(string detail)
+    {
+        if (detail.StartsWith(LinkReasons.Version + ":", StringComparison.Ordinal))
+            endpoint.Log($"另一台拒絕連線：協定版本不同（另一台 {detail[(LinkReasons.Version.Length + 1)..]}，這台 {LinkFrames.ProtocolVersion}）；請兩台都更新到同一版。");
+    }
+
     /// <summary>主機拒絕時的原因；版本不同時把主機的版本附上（<c>version:主機版本</c>）。</summary>
     private static string RejectDetail(LinkMessage reject)
     {
@@ -966,8 +990,7 @@ internal sealed class LinkClient : IDisposable
             if (reply.Type == "reject")
             {
                 var detail = RejectDetail(reply);
-                if (detail.StartsWith(LinkReasons.Version, StringComparison.Ordinal))
-                    endpoint.Log($"另一台拒絕連線：協定版本不同（另一台 {detail[(LinkReasons.Version.Length + 1)..]}，這台 {LinkFrames.ProtocolVersion}）；請兩台都更新到同一版。");
+                LogVersionRefusal(detail);
                 SetState(ClientLinkState.Rejected, detail);
                 return ConnectOutcome.Rejected;
             }
@@ -1091,19 +1114,26 @@ internal sealed class LinkClient : IDisposable
             await LinkFrames.WriteAsync(stream, LinkJson.Build("pair", w =>
             {
                 w.WriteNumber("v", LinkFrames.ProtocolVersion);
-                w.WriteBase64String("pub", clientPublic);
-                w.WriteBase64String("cn", clientNonce);
+                w.WriteBase64String("c", LinkCrypto.PairingCommit(clientPublic, clientNonce));
             }), cts.Token).ConfigureAwait(false);
 
             var wait = await LinkFrames.ReadPlainAsync(stream, LinkTiming.HandshakeTimeout, cts.Token).ConfigureAwait(false);
             if (wait.Type != "pair-wait")
             {
-                SetState(ClientLinkState.Rejected, wait.Type == "reject" ? RejectDetail(wait) : LinkAddress.CleanCode(wait.Type));
+                var detail = wait.Type == "reject" ? RejectDetail(wait) : LinkAddress.CleanCode(wait.Type);
+                LogVersionRefusal(detail);
+                SetState(ClientLinkState.Rejected, detail);
                 return false;
             }
 
             var hostPublic = wait.Bytes("pub", 32, 256);
             var hostNonce = wait.Bytes("hn", LinkCrypto.NonceBytes, LinkCrypto.NonceBytes);
+            await LinkFrames.WriteAsync(stream, LinkJson.Build("pair-reveal", w =>
+            {
+                w.WriteBase64String("pub", clientPublic);
+                w.WriteBase64String("cn", clientNonce);
+            }), cts.Token).ConfigureAwait(false);
+
             byte[] key;
             try
             {
@@ -1123,7 +1153,10 @@ internal sealed class LinkClient : IDisposable
             if (answer.Type != "pair-ok")
             {
                 CryptographicOperations.ZeroMemory(key);
-                SetState(ClientLinkState.Rejected, LinkReasons.PairDenied);
+                var detail = answer.Type == "reject" ? RejectDetail(answer) : LinkReasons.PairDenied;
+                if (detail == LinkReasons.PairCommit)
+                    endpoint.Log("配對中止：主機說揭露的值和承諾不符（可能有人在中間）。");
+                SetState(ClientLinkState.Rejected, detail);
                 return false;
             }
 

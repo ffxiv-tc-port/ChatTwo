@@ -79,11 +79,26 @@ internal sealed partial class ChatLink
             LinkReasons.BadProof or LinkReasons.BadHostProof or LinkReasons.PairMac => Language.Link_Why_BadProof,
             LinkReasons.NotPrivate => Language.Link_Why_NotPrivate,
             LinkReasons.PairDenied => Language.Link_Why_PairDenied,
+            LinkReasons.PairCommit => Language.Link_Why_PairCommit,
             LinkReasons.Busy => Language.Link_Why_Busy,
             LinkReasons.NoResponse => string.Format(Language.Link_Why_NoResponse, client?.Host.ToString() ?? string.Empty),
             "" => string.Empty,
             _ => string.Format(Language.Link_Why_Other, detail),
         };
+    }
+
+    /// <summary>
+    /// 一定要讓使用者看到的問題（兩台版本不同、配對揭露不符）；沒有回空字串。
+    /// 這兩種要兩台都動手才會好，所以排在「尚未配對」之前顯示，不被它蓋掉。
+    /// </summary>
+    internal string LoudProblem()
+    {
+        var detail = Config.LinkRole == LinkRole.Host
+            ? host?.LastRefusal ?? string.Empty
+            : client is { State: ClientLinkState.Rejected } c ? c.Detail : string.Empty;
+        return detail.StartsWith(LinkReasons.Version, StringComparison.Ordinal) || detail == LinkReasons.PairCommit
+            ? detail
+            : string.Empty;
     }
 
     private (string Text, string Tooltip, Tone Tone) ComputeStatus(Tab? tab)
@@ -110,6 +125,12 @@ internal sealed partial class ChatLink
                 tooltip = p is { AllowSend: false } ? Language.Link_Send_PeerOff : string.Empty;
                 tone = Tone.Normal;
             }
+        }
+        else if (LoudProblem() is { Length: > 0 } problem)
+        {
+            text = Language.Link_State_Rejected;
+            tooltip = ReasonText(problem);
+            tone = Tone.Warning;
         }
         else if (!HasKey && client?.State != ClientLinkState.Pairing)
         {

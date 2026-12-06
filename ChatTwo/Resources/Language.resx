@@ -1943,4 +1943,10 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="Link_Key_DeleteFailed">
           <value>[Chat 2] Could not delete the two-PC link pairing key file ({0}). The old pairing may come back next time; forget the pairing again in Settings, Two-PC link.</value>
       </data>
+      <data name="Link_Why_PairCommit">
+          <value>The pairing data the other computer revealed did not match what it promised first (someone may be in between). Pairing stopped; try again.</value>
+      </data>
+      <data name="Link_Problem_Notice">
+          <value>[Chat 2] Two-PC link: {0}</value>
+      </data>
 </root>

@@ -1944,4 +1944,10 @@
       <data name="Link_Key_DeleteFailed">
           <value>[Chat 2] 無法刪除兩台串接的配對金鑰檔（{0}），下次載入時舊配對可能還在，請到設定的「兩台串接」頁再撤銷一次。</value>
       </data>
+      <data name="Link_Why_PairCommit">
+          <value>另一台揭露的配對資料和它先前的承諾不符（可能有人在中間），配對已中止，請重新配對。</value>
+      </data>
+      <data name="Link_Problem_Notice">
+          <value>[Chat 2] 兩台串接：{0}</value>
+      </data>
 </root>

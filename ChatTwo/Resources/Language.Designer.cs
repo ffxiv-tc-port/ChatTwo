@@ -5522,5 +5522,23 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Link_Key_DeleteFailed", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pairing data the other computer revealed did not match what it promised first (someone may be in between). Pairing stopped; try again..
+        /// </summary>
+        internal static string Link_Why_PairCommit {
+            get {
+                return ResourceManager.GetString("Link_Why_PairCommit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Two-PC link: {0}.
+        /// </summary>
+        internal static string Link_Problem_Notice {
+            get {
+                return ResourceManager.GetString("Link_Problem_Notice", resourceCulture);
+            }
+        }
     }
 }

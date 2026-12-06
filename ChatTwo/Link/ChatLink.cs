@@ -253,6 +253,7 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
 
         AnnounceIfChanged();
         AnnouncePairingRequest();
+        AnnounceLoudProblem();
         DeliverInbox();
         RunOneSend();
 
@@ -513,6 +514,19 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
             return;
         announcedPairing = pending;
         Plugin.ChatGui.Print(string.Format(Language.Link_Pair_Notice, pending.Code));
+    }
+
+    private string announcedProblem = string.Empty;
+
+    /// <summary>版本不同、配對揭露不符：在聊天欄說一次（同一個原因不重複，問題消失後再出現會再說）。</summary>
+    private void AnnounceLoudProblem()
+    {
+        var problem = Config.LinkEnabled && !IsConnected ? LoudProblem() : string.Empty;
+        if (problem == announcedProblem)
+            return;
+        announcedProblem = problem;
+        if (problem.Length > 0)
+            errorNotices.Enqueue(string.Format(Language.Link_Problem_Notice, ReasonText(problem)));
     }
 
     private static byte[] StateFrame(bool share, bool allow)

@@ -41,6 +41,10 @@ internal static class Program
         Run(nameof(DisposeLeavesNothingListening), DisposeLeavesNothingListening);
         Run(nameof(KeyFileRoundTripsAndRejectsTamper), KeyFileRoundTripsAndRejectsTamper);
         Run(nameof(BindAddressOption), BindAddressOption);
+        Run(nameof(CommitmentDefeatsCodeGrinding), CommitmentDefeatsCodeGrinding);
+        Run(nameof(CodeOnlyAfterRevealAndMismatchAborts), CodeOnlyAfterRevealAndMismatchAborts);
+        Run(nameof(OldPairRequestGetsVersionError), OldPairRequestGetsVersionError);
+        Run(nameof(NewClientAgainstOldHostIsExplained), NewClientAgainstOldHostIsExplained);
 
         Console.WriteLine($"passed {passes}, failed {failures}");
         return failures == 0 ? 0 : 1;
@@ -239,6 +243,206 @@ internal static class Program
         {
             client.Dispose();
             host.Dispose();
+        }
+    }
+
+    // 小位數版本（代碼只取 2 位數，碰中機率 1/100）模擬主動中間人 M，夾在連線端 I 與主機 H 中間：
+    // 沒有承諾時 M 先看到 I 的值，再磨自己給 I 的亂數讓兩邊代碼一樣＝幾乎必中；
+    // 有承諾時 M 對兩邊的值都得在看到對方的值之前定下，事後改揭露會被 CommitMatches 擋，只剩瞎猜的 1/100。
+    private static void CommitmentDefeatsCodeGrinding()
+    {
+        const uint Mod = 100;
+        const int Trials = 3000;
+        const int Grind = 500;
+        static byte[] Pub() => LinkCrypto.Random(65);
+        static byte[] Nonce() => LinkCrypto.Random(LinkCrypto.NonceBytes);
+
+        var oldWins = 0;
+        for (var t = 0; t < Trials; t++)
+        {
+            var (pubI, nI, pubH, nH, pubM, nMh) = (Pub(), Nonce(), Pub(), Nonce(), Pub(), Nonce());
+            var codeH = LinkCrypto.PairingCodeValue(pubM, pubH, nMh, nH, Mod);
+            for (var g = 0; g < Grind; g++)
+            {
+                if (LinkCrypto.PairingCodeValue(pubI, pubM, nI, Nonce(), Mod) == codeH)
+                {
+                    oldWins++;
+                    break;
+                }
+            }
+        }
+
+        var newWins = 0;
+        for (var t = 0; t < Trials; t++)
+        {
+            var (pubI, nI) = (Pub(), Nonce());
+            _ = LinkCrypto.PairingCommit(pubI, nI);
+            var (pubM1, nM1) = (Pub(), Nonce());
+            var commitM = LinkCrypto.PairingCommit(pubM1, nM1);
+            var (pubH, nH) = (Pub(), Nonce());
+            var (pubM2, nM2) = (Pub(), Nonce());
+            var codeI = LinkCrypto.PairingCodeValue(pubI, pubM2, nI, nM2, Mod);
+            for (var g = 0; g < Grind; g++)
+            {
+                var (pub, n) = g == 0 ? (pubM1, nM1) : (Pub(), Nonce());
+                if (!LinkCrypto.CommitMatches(commitM, pub, n))
+                    continue;
+                if (LinkCrypto.PairingCodeValue(pub, pubH, n, nH, Mod) == codeI)
+                {
+                    newWins++;
+                    break;
+                }
+            }
+        }
+
+        Console.WriteLine($"mitm (2-digit code): no commitment {oldWins}/{Trials}, with commitment {newWins}/{Trials}");
+        Check("mitm: without a commitment grinding nearly always wins", oldWins >= Trials * 95 / 100, $"{oldWins}");
+        Check("mitm: with a commitment only a blind guess is left", newWins <= Trials * 3 / 100, $"{newWins}");
+    }
+
+    private static Task SendRaw(NetworkStream stream, string type, Action<System.Text.Json.Utf8JsonWriter> body)
+        => LinkFrames.WriteAsync(stream, LinkJson.Build(type, body), CancellationToken.None);
+
+    // 主機收到承諾後不顯示代碼；揭露驗過才顯示。揭露和承諾不符＝回 pair-commit 拒絕、不出現配對請求、不存金鑰。
+    private static void CodeOnlyAfterRevealAndMismatchAborts()
+    {
+        var (host, hostEp, port) = StartHost();
+        try
+        {
+            using var ecdh = LinkCrypto.NewEphemeral();
+            var pub = ecdh.ExportSubjectPublicKeyInfo();
+            var cn = LinkCrypto.Random(LinkCrypto.NonceBytes);
+
+            using (var honest = new TcpClient())
+            {
+                honest.Connect(IPAddress.Loopback, port);
+                var stream = honest.GetStream();
+                SendRaw(stream, "pair", w =>
+                {
+                    w.WriteNumber("v", LinkFrames.ProtocolVersion);
+                    w.WriteBase64String("c", LinkCrypto.PairingCommit(pub, cn));
+                }).GetAwaiter().GetResult();
+                var wait = LinkMessage.Parse(RawRead(stream).GetAwaiter().GetResult());
+                Check("commit: host answers with pair-wait", wait.Type == "pair-wait");
+                Thread.Sleep(300);
+                Check("commit: no code shown before the reveal", host.PendingPairing == null);
+                SendRaw(stream, "pair-reveal", w =>
+                {
+                    w.WriteBase64String("pub", pub);
+                    w.WriteBase64String("cn", cn);
+                }).GetAwaiter().GetResult();
+                Check("commit: matching reveal shows the code", WaitFor(() => host.PendingPairing != null));
+                var expected = LinkCrypto.PairingCode(pub, wait.Bytes("pub", 32, 256), cn, wait.Bytes("hn", 16, 16));
+                Check("commit: host code is computed from the revealed values", host.PendingPairing?.Code == expected);
+                host.ResolvePairing(false);
+                Check("commit: cleared after deny", WaitFor(() => host.PendingPairing == null));
+            }
+
+            using (var cheat = new TcpClient())
+            {
+                cheat.Connect(IPAddress.Loopback, port);
+                var stream = cheat.GetStream();
+                SendRaw(stream, "pair", w =>
+                {
+                    w.WriteNumber("v", LinkFrames.ProtocolVersion);
+                    w.WriteBase64String("c", LinkCrypto.PairingCommit(pub, cn));
+                }).GetAwaiter().GetResult();
+                _ = RawRead(stream).GetAwaiter().GetResult();
+                var other = LinkCrypto.Random(LinkCrypto.NonceBytes);
+                SendRaw(stream, "pair-reveal", w =>
+                {
+                    w.WriteBase64String("pub", pub);
+                    w.WriteBase64String("cn", other);
+                }).GetAwaiter().GetResult();
+                var reply = LinkMessage.Parse(RawRead(stream).GetAwaiter().GetResult());
+                Check("commit: mismatch is rejected", reply.Type == "reject" && reply.Str("why") == LinkReasons.PairCommit, reply.Type);
+                Check("commit: host remembers why", WaitFor(() => host.LastRefusal == LinkReasons.PairCommit), host.LastRefusal);
+                Check("commit: no pairing request, no key", host.PendingPairing == null && hostEp.PairedKey() == null);
+                Check("commit: host log says so", hostEp.AllLines().Contains("承諾不符"));
+            }
+        }
+        finally
+        {
+            host.Dispose();
+        }
+    }
+
+    // 舊版連線端（協定 1：第一則就送 pub／cn）對新主機：拒絕並說出兩邊版本，主機記下對方的版本。
+    private static void OldPairRequestGetsVersionError()
+    {
+        var (host, hostEp, port) = StartHost();
+        try
+        {
+            using var raw = new TcpClient();
+            raw.Connect(IPAddress.Loopback, port);
+            var stream = raw.GetStream();
+            SendRaw(stream, "pair", w =>
+            {
+                w.WriteNumber("v", 1);
+                w.WriteBase64String("pub", LinkCrypto.Random(91));
+                w.WriteBase64String("cn", LinkCrypto.Random(16));
+            }).GetAwaiter().GetResult();
+            var reply = LinkMessage.Parse(RawRead(stream).GetAwaiter().GetResult());
+            Check("old client: rejected for version", reply.Type == "reject" && reply.Str("why") == LinkReasons.Version);
+            Check("old client: told the host's version", reply.I32("v") == LinkFrames.ProtocolVersion && LinkFrames.ProtocolVersion == 2);
+            Check("old client: host shows version:1", WaitFor(() => host.LastRefusal == "version:1"), host.LastRefusal);
+            Check("old client: host log asks to update both", hostEp.AllLines().Contains("請兩台都更新"));
+            Check("old client: no pairing request", host.PendingPairing == null);
+        }
+        finally
+        {
+            host.Dispose();
+        }
+    }
+
+    // 新版連線端對舊主機（協定 1 只會回「版本不同」）：配對與一般連線兩條路都停在 Rejected「version:1」並寫明要兩台都更新。
+    private static void NewClientAgainstOldHostIsExplained()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint) listener.LocalEndpoint).Port;
+        using var stop = new CancellationTokenSource();
+        var oldHost = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                using var socket = await listener.AcceptTcpClientAsync(stop.Token);
+                var stream = socket.GetStream();
+                _ = await LinkFrames.ReadAsync(stream, LinkFrames.MaxPreAuthFrame, TimeSpan.FromSeconds(3), CancellationToken.None);
+                await LinkFrames.WriteAsync(stream, LinkJson.Build("reject", w =>
+                {
+                    w.WriteString("why", LinkReasons.Version);
+                    w.WriteNumber("v", 1);
+                }), CancellationToken.None);
+            }
+        });
+        try
+        {
+            var (pairing, pairingEp) = StartClient(port);
+            pairing.RequestPairing();
+            Check("old host: pairing stops on version", WaitFor(() => pairing.State == ClientLinkState.Rejected && pairing.Detail == "version:1"), $"{pairing.State} {pairing.Detail}");
+            Check("old host: pairing log asks to update both", pairingEp.AllLines().Contains("請兩台都更新"));
+            pairing.Dispose();
+
+            var paired = new FakeEndpoint();
+            paired.SavePairedKey("abc123", LinkCrypto.Random(LinkCrypto.KeyBytes));
+            var (hello, helloEp) = StartClient(port, paired);
+            Check("old host: hello stops on version", WaitFor(() => hello.State == ClientLinkState.Rejected && hello.Detail == "version:1"), $"{hello.State} {hello.Detail}");
+            Check("old host: hello log asks to update both", helloEp.AllLines().Contains("請兩台都更新"));
+            hello.Dispose();
+        }
+        finally
+        {
+            stop.Cancel();
+            listener.Stop();
+            try
+            {
+                oldHost.Wait(2000);
+            }
+            catch
+            {
+                // 收掉假主機。
+            }
         }
     }
 

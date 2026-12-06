@@ -18,8 +18,8 @@ internal sealed class LinkProtocolException(string code) : Exception(code)
 
 internal static class LinkFrames
 {
-    /// <summary>握手階段帶的協定版本；兩邊不同就拒絕並把雙方版本講出來。</summary>
-    internal const int ProtocolVersion = 1;
+    /// <summary>握手階段帶的協定版本；兩邊不同就拒絕並把雙方版本講出來。2＝配對加了承諾步驟（pair 只送承諾、pair-reveal 才揭露）。</summary>
+    internal const int ProtocolVersion = 2;
 
     internal const int MaxPreAuthFrame = 64 * 1024;
 
@@ -98,8 +98,16 @@ internal static class LinkCrypto
     internal static bool Equal(byte[]? a, byte[]? b)
         => a != null && b != null && a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
 
-    /// <summary>配對時兩邊畫面上對照的 6 位數（綁兩邊的公開金鑰與亂數；中間人換掉金鑰，代碼就對不上）。</summary>
+    /// <summary>
+    /// 配對時兩邊畫面上對照的 6 位數（綁兩邊的公開金鑰與亂數）。它擋得住中間人，前提是連線端先送了
+    /// <see cref="PairingCommit"/>：中間人得在看到連線端的值之前就定下自己的值，兩邊代碼相同的機率只剩約百萬分之一。
+    /// </summary>
     internal static string PairingCode(byte[] clientPublic, byte[] hostPublic, byte[] clientNonce, byte[] hostNonce)
+        => PairingCodeValue(clientPublic, hostPublic, clientNonce, hostNonce, 1_000_000u)
+            .ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>代碼的數值（<paramref name="modulus"/> 只在測試裡改小，用來量中間人碰中的機率）。</summary>
+    internal static uint PairingCodeValue(byte[] clientPublic, byte[] hostPublic, byte[] clientNonce, byte[] hostNonce, uint modulus)
     {
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         sha.AppendData(Encoding.ASCII.GetBytes("c2-pair-code"));
@@ -108,9 +116,22 @@ internal static class LinkCrypto
         sha.AppendData(clientNonce);
         sha.AppendData(hostNonce);
         var hash = sha.GetHashAndReset();
-        var value = BinaryPrimitives.ReadUInt32BigEndian(hash) % 1_000_000u;
-        return value.ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+        return BinaryPrimitives.ReadUInt32BigEndian(hash) % modulus;
     }
+
+    /// <summary>連線端配對時第一則送的承諾：SHA-256("c2link-commit" ‖ 公開金鑰 ‖ 亂數)。亂數長度固定在最後，串接不會有歧義。</summary>
+    internal static byte[] PairingCommit(byte[] clientPublic, byte[] clientNonce)
+    {
+        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        sha.AppendData(Encoding.ASCII.GetBytes("c2link-commit"));
+        sha.AppendData(clientPublic);
+        sha.AppendData(clientNonce);
+        return sha.GetHashAndReset();
+    }
+
+    /// <summary>主機驗揭露：和先前的承諾不符＝中止配對。</summary>
+    internal static bool CommitMatches(byte[] commit, byte[] clientPublic, byte[] clientNonce)
+        => Equal(commit, PairingCommit(clientPublic, clientNonce));
 
     /// <summary>ECDH（P-256）共享祕密＋HKDF 導出長期金鑰；金鑰本身從來不上線。</summary>
     internal static byte[] DerivePairingKey(ECDiffieHellman mine, byte[] peerPublic, byte[] clientNonce, byte[] hostNonce)
@@ -139,7 +160,7 @@ internal sealed class LinkMessage
 {
     private static readonly HashSet<string> KnownTypes = new(StringComparer.Ordinal)
     {
-        "hello", "pair", "challenge", "auth", "reject", "pair-wait", "pair-ok", "pair-denied",
+        "hello", "pair", "pair-reveal", "challenge", "auth", "reject", "pair-wait", "pair-ok", "pair-denied",
         "welcome", "ping", "state", "chat", "send-req", "send-result",
     };
 

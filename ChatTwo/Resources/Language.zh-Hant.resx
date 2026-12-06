@@ -1917,4 +1917,31 @@
   <data name="Options_SlowFrameDiagnostics_Description" xml:space="preserve">
     <value>開啟時，只要聊天視窗有一幀繪製超過 8 毫秒，每分鐘最多在記錄檔（dalamud.log）寫一行統計，方便回報卡頓。關閉時不做這些每幀計時。</value>
   </data>
+      <data name="Link_Bind_Name">
+          <value>在哪個位址等另一台連線</value>
+      </data>
+      <data name="Link_Bind_Any">
+          <value>所有區網位址（預設）</value>
+      </data>
+      <data name="Link_Bind_Missing">
+          <value>{0}（目前這台找不到）</value>
+      </data>
+      <data name="Link_Bind_Help">
+          <value>選這台的其中一個位址＝只在那張網卡上等另一台連線。位址變了（換網卡、路由器配了新位址）就不會再等連線，要回來重選。按儲存後生效。</value>
+      </data>
+      <data name="Link_Why_BadBind">
+          <value>選的等候位址不是這台的區網位址，請到設定的「兩台串接」頁改選。</value>
+      </data>
+      <data name="Link_Key_Unreadable">
+          <value>[Chat 2] 存下的兩台串接配對金鑰在這個 Windows 帳號下解不開（可能是從別台電腦或別的帳號複製來的），請重新配對兩台。</value>
+      </data>
+      <data name="Link_Key_MigrateFailed">
+          <value>[Chat 2] 無法把兩台串接的配對金鑰移出設定檔（{0}），這次先留在設定檔裡，下次載入會再試。</value>
+      </data>
+      <data name="Link_Key_SaveFailed">
+          <value>[Chat 2] 兩台串接的配對金鑰存不下來（{0}）。這次遊戲關閉前串接照常，之後要重新配對。</value>
+      </data>
+      <data name="Link_Key_DeleteFailed">
+          <value>[Chat 2] 無法刪除兩台串接的配對金鑰檔（{0}），下次載入時舊配對可能還在，請到設定的「兩台串接」頁再撤銷一次。</value>
+      </data>
 </root>

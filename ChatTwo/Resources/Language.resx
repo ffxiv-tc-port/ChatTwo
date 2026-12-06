@@ -1916,4 +1916,31 @@ Your old database can still be recovered, please contact the plugin author for h
     <data name="Options_SlowFrameDiagnostics_Description">
         <value>When enabled, whenever drawing the chat window takes longer than 8 ms in a frame, a summary line is written to the log (dalamud.log) at most once a minute, to help report stutters. When disabled, this per-frame timing is skipped.</value>
     </data>
+      <data name="Link_Bind_Name">
+          <value>Wait for the other computer on</value>
+      </data>
+      <data name="Link_Bind_Any">
+          <value>All home-network addresses (default)</value>
+      </data>
+      <data name="Link_Bind_Missing">
+          <value>{0} (not found on this computer right now)</value>
+      </data>
+      <data name="Link_Bind_Help">
+          <value>Pick one of this computer's addresses to accept the other computer only through that network card. If the address changes (another network card, a new address from the router), the link stops waiting until you pick again. Takes effect after saving.</value>
+      </data>
+      <data name="Link_Why_BadBind">
+          <value>The chosen address to wait on is not a home-network address of this computer. Pick another one in Settings, Two-PC link.</value>
+      </data>
+      <data name="Link_Key_Unreadable">
+          <value>[Chat 2] The saved two-PC link pairing key cannot be read on this Windows account (it may have been copied from another computer or account). Pair the two computers again.</value>
+      </data>
+      <data name="Link_Key_MigrateFailed">
+          <value>[Chat 2] Could not move the two-PC link pairing key out of the settings file ({0}). It stays there for now and the move is tried again next time.</value>
+      </data>
+      <data name="Link_Key_SaveFailed">
+          <value>[Chat 2] Could not save the two-PC link pairing key ({0}). The link works until the game closes; after that, pair again.</value>
+      </data>
+      <data name="Link_Key_DeleteFailed">
+          <value>[Chat 2] Could not delete the two-PC link pairing key file ({0}). The old pairing may come back next time; forget the pairing again in Settings, Two-PC link.</value>
+      </data>
 </root>

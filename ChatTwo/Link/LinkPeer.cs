@@ -92,6 +92,19 @@ internal static class LinkAddress
         return true;
     }
 
+    /// <summary>主機只綁的位址：空字串＝所有網卡（<paramref name="address"/> 為 null）；否則要是私有 IPv4。</summary>
+    internal static bool TryParseBindAddress(string? text, out IPAddress? address)
+    {
+        address = null;
+        var s = text?.Trim() ?? string.Empty;
+        if (s.Length == 0)
+            return true;
+        if (!IPAddress.TryParse(s, out var parsed) || parsed.AddressFamily != AddressFamily.InterNetwork || !IsPrivateAddress(parsed))
+            return false;
+        address = parsed;
+        return true;
+    }
+
     internal static bool IsSafeId(string? id)
     {
         if (string.IsNullOrEmpty(id) || id.Length > MaxIdLength)
@@ -354,10 +367,10 @@ internal sealed class LinkHost : IDisposable
         }
     }
 
-    /// <summary>開始 listen。埠被占用等錯誤照常擲（呼叫端轉成畫面上的狀態）。</summary>
-    internal void Start(int port)
+    /// <summary>開始 listen（<paramref name="bind"/> 為 null＝所有網卡）。埠被占用等錯誤照常擲（呼叫端轉成畫面上的狀態）。</summary>
+    internal void Start(int port, IPAddress? bind = null)
     {
-        var l = new TcpListener(IPAddress.Any, port);
+        var l = new TcpListener(bind ?? IPAddress.Any, port);
         l.Start(4);
         listener = l;
         Port = ((IPEndPoint) l.LocalEndpoint).Port;

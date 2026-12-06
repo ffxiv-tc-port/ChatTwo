@@ -5441,5 +5441,86 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Link_Pair_Notice", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wait for the other computer on.
+        /// </summary>
+        internal static string Link_Bind_Name {
+            get {
+                return ResourceManager.GetString("Link_Bind_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All home-network addresses (default).
+        /// </summary>
+        internal static string Link_Bind_Any {
+            get {
+                return ResourceManager.GetString("Link_Bind_Any", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (not found on this computer right now).
+        /// </summary>
+        internal static string Link_Bind_Missing {
+            get {
+                return ResourceManager.GetString("Link_Bind_Missing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pick one of this computer's addresses to accept the other computer only through that network card. If the address changes (another network card, a new address from the router), the link stops waiting until you pick again. Takes effect after saving..
+        /// </summary>
+        internal static string Link_Bind_Help {
+            get {
+                return ResourceManager.GetString("Link_Bind_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The chosen address to wait on is not a home-network address of this computer. Pick another one in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_Why_BadBind {
+            get {
+                return ResourceManager.GetString("Link_Why_BadBind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] The saved two-PC link pairing key cannot be read on this Windows account (it may have been copied from another computer or account). Pair the two computers again..
+        /// </summary>
+        internal static string Link_Key_Unreadable {
+            get {
+                return ResourceManager.GetString("Link_Key_Unreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Could not move the two-PC link pairing key out of the settings file ({0}). It stays there for now and the move is tried again next time..
+        /// </summary>
+        internal static string Link_Key_MigrateFailed {
+            get {
+                return ResourceManager.GetString("Link_Key_MigrateFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Could not save the two-PC link pairing key ({0}). The link works until the game closes; after that, pair again..
+        /// </summary>
+        internal static string Link_Key_SaveFailed {
+            get {
+                return ResourceManager.GetString("Link_Key_SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Could not delete the two-PC link pairing key file ({0}). The old pairing may come back next time; forget the pairing again in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_Key_DeleteFailed {
+            get {
+                return ResourceManager.GetString("Link_Key_DeleteFailed", resourceCulture);
+            }
+        }
     }
 }

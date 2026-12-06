@@ -200,8 +200,12 @@ public class Configuration : IPluginConfiguration
     public Link.LinkRole LinkRole = Link.LinkRole.Host;
     public string LinkPeerAddress = string.Empty;
     public int LinkPort = Link.ChatLink.DefaultPort;
+    // Empty = listen on every interface and keep only private sources (the original behaviour).
+    public string LinkBindAddress = string.Empty;
     public bool LinkShareChat = true;
     public bool LinkAllowRemoteSend;
+    // Legacy plaintext copy only: the key now lives DPAPI-sealed in link-key.dat. Kept so an older
+    // settings file still loads; ChatLink moves a value found here into that file and empties these.
     public string LinkKeyId = string.Empty;
     public string LinkKey = string.Empty;
     public bool LinkAutoTabDone;
@@ -287,6 +291,7 @@ public class Configuration : IPluginConfiguration
         LinkRole = other.LinkRole;
         LinkPeerAddress = other.LinkPeerAddress;
         LinkPort = other.LinkPort;
+        LinkBindAddress = other.LinkBindAddress;
         LinkShareChat = other.LinkShareChat;
         LinkAllowRemoteSend = other.LinkAllowRemoteSend;
         MigrationStatus = other.MigrationStatus;

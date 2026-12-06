@@ -375,6 +375,9 @@ internal sealed class LinkSettings(Plugin plugin, Configuration mutable) : ISett
                 mutable.LinkPort = Math.Clamp(mutable.LinkPort, 1024, 65535);
             ImGuiUtil.HelpText(Language.Link_Port_Help);
 
+            if (mutable.LinkRole == LinkRole.Host)
+                DrawBindPicker();
+
             ImGuiUtil.OptionCheckbox(ref mutable.LinkShareChat, Language.Link_Share_Name, Language.Link_Share_Help);
             ImGuiUtil.OptionCheckbox(ref mutable.LinkAllowRemoteSend, Language.Link_AllowSend_Name, Language.Link_AllowSend_Help);
         }
@@ -398,5 +401,31 @@ internal sealed class LinkSettings(Plugin plugin, Configuration mutable) : ISett
         if (ImGui.Button(Language.Link_AddTab))
             mutable.Tabs.Add(ChatLink.NewRemoteTab());
         ImGuiUtil.HelpText(Language.Link_AddTab_Help);
+    }
+
+    private void DrawBindPicker()
+    {
+        ImGui.TextUnformatted(Language.Link_Bind_Name);
+        plugin.ChatLink?.RefreshLocalAddresses();
+        var addresses = plugin.ChatLink?.LocalAddresses ?? [];
+        var current = mutable.LinkBindAddress;
+        var preview = current.Length == 0 ? Language.Link_Bind_Any
+            : addresses.Contains(current) ? current : string.Format(Language.Link_Bind_Missing, current);
+        ImGui.SetNextItemWidth(260f * ImGui.GetFontSize() / 16f);
+        using (var combo = ImRaii.Combo("##link-bind", preview))
+        {
+            if (combo.Success)
+            {
+                if (ImGui.Selectable(Language.Link_Bind_Any, current.Length == 0))
+                    mutable.LinkBindAddress = string.Empty;
+                foreach (var address in addresses)
+                {
+                    if (ImGui.Selectable(address, current == address))
+                        mutable.LinkBindAddress = address;
+                }
+            }
+        }
+
+        ImGuiUtil.HelpText(Language.Link_Bind_Help);
     }
 }

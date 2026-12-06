@@ -39,6 +39,8 @@ internal static class Program
         Run(nameof(ParseInputFromThisComputer), ParseInputFromThisComputer);
         Run(nameof(SendQueueAndRateGateThrottle), SendQueueAndRateGateThrottle);
         Run(nameof(DisposeLeavesNothingListening), DisposeLeavesNothingListening);
+        Run(nameof(KeyFileRoundTripsAndRejectsTamper), KeyFileRoundTripsAndRejectsTamper);
+        Run(nameof(BindAddressOption), BindAddressOption);
 
         Console.WriteLine($"passed {passes}, failed {failures}");
         return failures == 0 ? 0 : 1;
@@ -160,6 +162,83 @@ internal static class Program
         {
             lock (Gate)
                 return string.Join("\n", Lines);
+        }
+    }
+
+    // 金鑰檔：DPAPI 封存後讀得回同一把；檔裡看不到明文；改一個位元組、換掉額外熵或格式都讀不出來（不擲）。
+    private static void KeyFileRoundTripsAndRejectsTamper()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "c2-keyfile-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, LinkKeyStore.FileName);
+        try
+        {
+            Check("keyfile: missing", LinkKeyStore.Read(path, out var none) == KeyFileState.Missing && none == null);
+            var key = LinkCrypto.Random(LinkCrypto.KeyBytes);
+            LinkKeyStore.Write(path, "abc123", key);
+            Check("keyfile: reads back", LinkKeyStore.Read(path, out var back) == KeyFileState.Ok
+                                         && back?.KeyId == "abc123" && back.Value.Key.AsSpan().SequenceEqual(key));
+            var raw = File.ReadAllBytes(path);
+            Check("keyfile: no plaintext key on disk", raw.AsSpan().IndexOf(key) < 0 && !Encoding.ASCII.GetString(raw).Contains(Convert.ToBase64String(key)));
+            Check("keyfile: no temp left", !File.Exists(path + ".tmp"));
+
+            var tampered = (byte[]) raw.Clone();
+            tampered[tampered.Length / 2] ^= 1;
+            File.WriteAllBytes(path, tampered);
+            Check("keyfile: tampered is unreadable", LinkKeyStore.Read(path, out var bad) == KeyFileState.Unreadable && bad == null);
+
+            var foreign = Dpapi.Protect(new byte[34], Encoding.ASCII.GetBytes("other-entropy"));
+            File.WriteAllBytes(path, foreign);
+            Check("keyfile: other entropy is unreadable", LinkKeyStore.Read(path, out _) == KeyFileState.Unreadable);
+
+            var second = LinkCrypto.Random(LinkCrypto.KeyBytes);
+            LinkKeyStore.Write(path, "def456", second);
+            Check("keyfile: overwrite replaces", LinkKeyStore.Read(path, out var replaced) == KeyFileState.Ok && replaced?.KeyId == "def456");
+            LinkKeyStore.Delete(path);
+            Check("keyfile: delete", LinkKeyStore.Read(path, out _) == KeyFileState.Missing);
+            Check("keyfile: refuses an unsafe id", Throws<ArgumentException>(() => LinkKeyStore.Write(path, "a b", key)));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    private static bool Throws<T>(Action action) where T : Exception
+    {
+        try
+        {
+            action();
+            return false;
+        }
+        catch (T)
+        {
+            return true;
+        }
+    }
+
+    // 只綁指定網卡：空＝所有網卡（原行為）；只收私有 IPv4；綁 loopback 時只在那個位址上聽、照樣配對連線。
+    private static void BindAddressOption()
+    {
+        Check("bind: empty means all", LinkAddress.TryParseBindAddress("", out var any) && any == null);
+        Check("bind: private ok", LinkAddress.TryParseBindAddress(" 192.168.1.20 ", out var lan) && lan!.ToString() == "192.168.1.20");
+        Check("bind: public refused", !LinkAddress.TryParseBindAddress("8.8.8.8", out _));
+        Check("bind: ipv6 refused", !LinkAddress.TryParseBindAddress("::1", out _));
+        Check("bind: junk refused", !LinkAddress.TryParseBindAddress("my-pc", out _));
+
+        var hostEp = new FakeEndpoint();
+        var host = new LinkHost(hostEp);
+        host.Start(0, IPAddress.Loopback);
+        var (client, _) = StartClient(host.Port);
+        try
+        {
+            Pair(host, client);
+            Check("bind: pairs and connects on the chosen address", WaitFor(() => host.IsConnected && client.IsConnected));
+        }
+        finally
+        {
+            client.Dispose();
+            host.Dispose();
         }
     }
 

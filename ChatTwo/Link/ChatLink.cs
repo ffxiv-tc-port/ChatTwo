@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using ChatTwo.Code;
 using ChatTwo.GameFunctions;
 using ChatTwo.Resources;
@@ -38,6 +39,8 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
 
     private readonly Plugin plugin;
     private readonly ConcurrentQueue<Action> frameworkQueue = new();
+    // 聊天欄錯誤提示等到登入後才印：插件常在標題畫面就載入，那時印的會看不到。
+    private readonly ConcurrentQueue<string> errorNotices = new();
     private readonly ConcurrentQueue<Message> inbox = new();
     private readonly OutgoingRing ring = new(RingCapacity);
     private readonly RateGate sendRate = new(20, 40);
@@ -51,9 +54,11 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
     private int inboxCount;
     private int disposed;
 
+    private readonly string keyPath;
+
     private LinkHost? host;
     private LinkClient? client;
-    private int hostPortInUse = -1;
+    private (int Port, string Bind) hostInUse = (-1, string.Empty);
     private bool clientOn;
     private string clientAddressInUse = string.Empty;
     private int clientPortInUse = -1;
@@ -74,7 +79,8 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
     internal ChatLink(Plugin plugin)
     {
         this.plugin = plugin;
-        key = DecodeKey(Plugin.Config.LinkKeyId, Plugin.Config.LinkKey);
+        keyPath = Path.Combine(Plugin.Interface.ConfigDirectory.FullName, LinkKeyStore.FileName);
+        key = LoadKey();
     }
 
     private static Configuration Config => Plugin.Config;
@@ -239,6 +245,12 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
             }
         }
 
+        if (Plugin.ClientState.IsLoggedIn)
+        {
+            while (errorNotices.TryDequeue(out var text))
+                Plugin.ChatGui.PrintError(text);
+        }
+
         AnnounceIfChanged();
         AnnouncePairingRequest();
         DeliverInbox();
@@ -254,15 +266,15 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
 
     private void ReconcileRoles(Configuration c)
     {
-        var wantHostPort = c.LinkEnabled && c.LinkRole == LinkRole.Host ? c.LinkPort : -1;
-        if (wantHostPort != hostPortInUse)
+        var wantHost = c.LinkEnabled && c.LinkRole == LinkRole.Host ? (c.LinkPort, c.LinkBindAddress) : (-1, string.Empty);
+        if (wantHost != hostInUse)
         {
-            hostPortInUse = wantHostPort;
+            hostInUse = wantHost;
             host?.Dispose();
             host = null;
             HostStartError = string.Empty;
-            if (wantHostPort > 0)
-                StartHost(wantHostPort);
+            if (wantHost.Item1 > 0)
+                StartHost(wantHost.Item1, wantHost.Item2);
         }
 
         var wantClient = c.LinkEnabled && c.LinkRole == LinkRole.Client;
@@ -281,35 +293,65 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
         }
     }
 
-    private void StartHost(int port)
+    private void StartHost(int port, string bindText)
     {
+        // 指定的位址不合格就不開（不退回所有網卡）：使用者選了只綁一張網卡，悄悄改綁全部＝違背他的選擇。
+        if (!LinkAddress.TryParseBindAddress(bindText, out var bind))
+        {
+            HostStartError = Language.Link_Why_BadBind;
+            Plugin.Log.Information($"{LogTag} 指定的等候位址不是區網 IPv4，不開始等待連線。");
+            return;
+        }
+
         var h = new LinkHost(this);
         // 先掛上再 listen：第一條連線可能在 Start 回來之前就進來。
         host = h;
         try
         {
-            h.Start(port);
-            Task.Run(() =>
-            {
-                try
-                {
-                    LocalAddresses = FindLocalAddresses();
-                }
-                catch
-                {
-                    LocalAddresses = [];
-                }
-            });
+            h.Start(port, bind);
+            RefreshLocalAddresses(true);
         }
         catch (Exception e)
         {
             host = null;
             h.Dispose();
-            HostStartError = e is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse }
-                ? Language.Link_Why_PortInUse
-                : e.GetType().Name;
+            HostStartError = e switch
+            {
+                SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse } => Language.Link_Why_PortInUse,
+                SocketException { SocketErrorCode: SocketError.AddressNotAvailable } => Language.Link_Why_BadBind,
+                _ => e.GetType().Name,
+            };
             Plugin.Log.Information($"{LogTag} 無法在埠 {port} 等待連線：{e.GetType().Name}。");
         }
+    }
+
+    private long localAddressesAt = long.MinValue / 2;
+    private int localAddressesBusy;
+
+    /// <summary>背景重查這台的區網位址（給設定頁與提示用）；10 秒內重複呼叫不重查，除非 <paramref name="force"/>。</summary>
+    internal void RefreshLocalAddresses(bool force = false)
+    {
+        var now = Environment.TickCount64;
+        if (!force && now - localAddressesAt < 10_000)
+            return;
+        if (Interlocked.Exchange(ref localAddressesBusy, 1) != 0)
+            return;
+        localAddressesAt = now;
+        Task.Run(() =>
+        {
+            try
+            {
+                LocalAddresses = FindLocalAddresses();
+            }
+            catch
+            {
+                LocalAddresses = [];
+            }
+            finally
+            {
+                Volatile.Write(ref localAddressesBusy, 0);
+            }
+        });
     }
 
     private void StartClient(Configuration c)
@@ -347,6 +389,88 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// 金鑰只存在 DPAPI 加密的金鑰檔。設定檔裡還有舊版的明文金鑰＝搬過去（讀回驗過）才從設定移除；
+    /// 搬不過去就照舊用設定裡的值並在聊天欄說一次，下次載入再試。
+    /// </summary>
+    private (string, byte[])? LoadKey()
+    {
+        var legacyText = Config.LinkKeyId.Length > 0 || Config.LinkKey.Length > 0;
+        var legacy = DecodeKey(Config.LinkKeyId, Config.LinkKey);
+        KeyFileState state;
+        (string KeyId, byte[] Key)? stored;
+        try
+        {
+            state = LinkKeyStore.Read(keyPath, out stored);
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Information($"{LogTag} 讀配對金鑰檔失敗：{e.GetType().Name}。");
+            state = KeyFileState.Unreadable;
+            stored = null;
+        }
+
+        if (state == KeyFileState.Ok)
+        {
+            if (legacyText)
+                frameworkQueue.Enqueue(ClearLegacyKey);
+            return stored;
+        }
+
+        if (legacy is not { } old)
+        {
+            if (state == KeyFileState.Unreadable)
+            {
+                Plugin.Log.Information($"{LogTag} 配對金鑰檔在這個 Windows 帳號下解不開，要重新配對。");
+                errorNotices.Enqueue(Language.Link_Key_Unreadable);
+            }
+
+            return null;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(keyPath)!);
+            LinkKeyStore.Write(keyPath, old.Item1, old.Item2);
+            Plugin.Log.Information($"{LogTag} 配對金鑰已從設定檔搬到加密的金鑰檔。");
+            frameworkQueue.Enqueue(ClearLegacyKey);
+        }
+        catch (Exception e)
+        {
+            var why = e.GetType().Name;
+            Plugin.Log.Information($"{LogTag} 配對金鑰搬不出設定檔（{why}），這次照舊用設定檔裡的值。");
+            errorNotices.Enqueue(string.Format(Language.Link_Key_MigrateFailed, why));
+        }
+
+        return legacy;
+    }
+
+    /// <summary>framework 執行緒。</summary>
+    private void ClearLegacyKey()
+    {
+        if (Config.LinkKeyId.Length == 0 && Config.LinkKey.Length == 0)
+            return;
+        Config.LinkKeyId = string.Empty;
+        Config.LinkKey = string.Empty;
+        plugin.SaveConfig();
+    }
+
+    /// <summary>framework 執行緒。失敗只提示：這次執行期間記憶體裡的金鑰照用。</summary>
+    private void PersistKey(string keyId, byte[] newKey)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(keyPath)!);
+            LinkKeyStore.Write(keyPath, keyId, newKey);
+            ClearLegacyKey();
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Information($"{LogTag} 配對金鑰存不下來：{e.GetType().Name}。");
+            errorNotices.Enqueue(string.Format(Language.Link_Key_SaveFailed, e.GetType().Name));
+        }
     }
 
     private static (string, byte[])? DecodeKey(string keyId, string encoded)
@@ -545,11 +669,11 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
         lock (keyGate)
             key = (keyId, copy);
 
-        var encoded = Convert.ToBase64String(copy);
+        var persisted = (byte[]) copy.Clone();
         frameworkQueue.Enqueue(() =>
         {
-            Config.LinkKeyId = keyId;
-            Config.LinkKey = encoded;
+            PersistKey(keyId, persisted);
+            CryptographicOperations.ZeroMemory(persisted);
             CreateTabAfterFirstPairing();
             plugin.SaveConfig();
         });
@@ -561,9 +685,18 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
             key = null;
         frameworkQueue.Enqueue(() =>
         {
-            Config.LinkKeyId = string.Empty;
-            Config.LinkKey = string.Empty;
-            plugin.SaveConfig();
+            try
+            {
+                LinkKeyStore.Delete(keyPath);
+            }
+            catch (Exception e)
+            {
+                // 刪不掉＝下次載入舊配對會回來：一定要讓使用者知道。
+                Plugin.Log.Information($"{LogTag} 配對金鑰檔刪不掉：{e.GetType().Name}。");
+                errorNotices.Enqueue(string.Format(Language.Link_Key_DeleteFailed, e.GetType().Name));
+            }
+
+            ClearLegacyKey();
         });
     }
 

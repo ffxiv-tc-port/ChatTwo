@@ -2,6 +2,7 @@
 using ChatTwo.Code;
 using ChatTwo.GameFunctions;
 using ChatTwo.GameFunctions.Types;
+using ChatTwo.Link;
 using ChatTwo.Resources;
 using ChatTwo.Util;
 
@@ -20,6 +21,18 @@ public class SendHandler
     public SendHandler(Plugin plugin)
     {
         Plugin = plugin;
+    }
+
+    /// <summary>
+    /// 網頁介面送出前的檢查，和兩台串接代送共用 <see cref="RemoteSendRules.CheckTypedLine"/>。
+    /// 開頭的自動翻譯若會被換成指令（<see cref="HasTranslationCommand"/> 那條路），用換完的那句判。framework 執行緒。
+    /// 回 null＝可以送；否則是原因代碼。
+    /// </summary>
+    public static string? WebRefusal(string message)
+    {
+        var bytes = Encoding.UTF8.GetBytes(message.Trim());
+        var line = AutoTranslate.StartsWithCommand(ref bytes) ? Encoding.UTF8.GetString(bytes) : message;
+        return RemoteSendRules.CheckTypedLine(line);
     }
 
     public void SendWithoutContext(string message)

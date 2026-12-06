@@ -45,6 +45,7 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
         ImGui.Spacing();
 
         ImGuiUtil.OptionCheckbox(ref Mutable.WebinterfaceEnabled, Language.Options_WebinterfaceEnable_Name, Language.Options_WebinterfaceEnable_Description);
+        ImGuiUtil.HelpText(Language.Webinterface_SendRules);
         ImGui.Spacing();
 
         if (!Mutable.WebinterfaceEnabled)

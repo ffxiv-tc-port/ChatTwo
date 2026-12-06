@@ -45,6 +45,7 @@ internal static class Program
         Run(nameof(CodeOnlyAfterRevealAndMismatchAborts), CodeOnlyAfterRevealAndMismatchAborts);
         Run(nameof(OldPairRequestGetsVersionError), OldPairRequestGetsVersionError);
         Run(nameof(NewClientAgainstOldHostIsExplained), NewClientAgainstOldHostIsExplained);
+        Run(nameof(TypedLineWhitelist), TypedLineWhitelist);
 
         Console.WriteLine($"passed {passes}, failed {failures}");
         return failures == 0 ? 0 : 1;
@@ -443,6 +444,26 @@ internal static class Program
             {
                 // 收掉假主機。
             }
+        }
+    }
+
+    // 網頁介面 /send 用的整行檢查：和代送同一套（一般聊天、白名單頻道指令可以；其他斜線指令、/li、控制字元不行）。
+    private static void TypedLineWhitelist()
+    {
+        foreach (var (line, expected) in new (string, string?)[]
+                 {
+                     ("hello", null), ("  大家好  ", null), ("/p 打完了", null), ("/fc 公會集合", null), ("/l3 hi", null),
+                     ("/cwl2 hi", null), ("/t 隊友甲@伊弗利特 你好", null), ("/r ok", null), ("/p", null), ("/小隊頻道 hi", null),
+                     ("/E echo", null),
+                     ("/li", "li"), ("/li 伊弗利特", "li"), ("/LI", "li"), ("/lifestream", "li"),
+                     ("/p go /li", "li"), ("hello /li", "li"),
+                     ("/logout", "command"), ("/shutdown", "command"), ("/xllog", "command"), ("/gaction 衝刺", "command"),
+                     ("/p /dance", "command"), ("/ac 衝刺", "command"),
+                     ("", "empty"), ("   ", "empty"), ("hi" + (char) 7, "control"), ("/p a" + (char) 0 + "b", "control"),
+                 })
+        {
+            var actual = RemoteSendRules.CheckTypedLine(line);
+            Check($"typed line [{line.Replace((char) 7, '?').Replace((char) 0, '?')}]", actual == expected, actual ?? "null");
         }
     }
 

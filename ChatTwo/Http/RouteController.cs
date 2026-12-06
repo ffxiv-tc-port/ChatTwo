@@ -1,6 +1,9 @@
 ﻿using System.Collections.Concurrent;
 using System.Web;
 using ChatTwo.Http.MessageProtocol;
+using ChatTwo.Link;
+using ChatTwo.Resources;
+using ChatTwo.Ui.Handler;
 using ChatTwo.Util;
 using Lumina.Data.Files;
 using Newtonsoft.Json;
@@ -194,7 +197,28 @@ public class RouteController
             return;
         }
 
-        await Plugin.Framework.RunOnFrameworkThread(() => { HostContext.Core.SendHandler.SendWithoutContext(content.Message); });
+        // 和兩台串接代送同一份白名單：只送聊天與頻道指令，其他斜線指令（含 /li）一律不送。
+        var refused = await Plugin.Framework.RunOnFrameworkThread(() =>
+        {
+            var why = SendHandler.WebRefusal(content.Message);
+            if (why == null)
+            {
+                HostContext.Core.SendHandler.SendWithoutContext(content.Message);
+                return null;
+            }
+
+            var text = string.Format(Language.Webinterface_SendRefused, ChatLink.SendWhyText(why));
+            HostContext.Core.SendNotice(text);
+            return text;
+        });
+
+        if (refused != null)
+        {
+            Plugin.Log.Information("網頁介面送出被白名單擋下（不是聊天或頻道指令）。");
+            ctx.Response.StatusCode = 403;
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse(refused)));
+            return;
+        }
 
         ctx.Response.StatusCode = 201;
         await ctx.Response.Send(JsonConvert.SerializeObject(new OkResponse("Message was send to the channel.")));

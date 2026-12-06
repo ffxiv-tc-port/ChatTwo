@@ -1950,4 +1950,10 @@
       <data name="Link_Problem_Notice">
           <value>[Chat 2] 兩台串接：{0}</value>
       </data>
+      <data name="Webinterface_SendRefused">
+          <value>未送出（{0}）。網頁介面只送聊天與切換頻道的指令（/s、/p、/t 名字@伺服器 內容等），其他指令（含 /li）一律不送。</value>
+      </data>
+      <data name="Webinterface_SendRules">
+          <value>從網頁介面只能送聊天與頻道指令（和兩台串接同一份清單），其他斜線指令（含 /li）一律不送。</value>
+      </data>
 </root>

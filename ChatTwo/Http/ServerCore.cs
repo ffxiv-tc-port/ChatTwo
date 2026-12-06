@@ -85,6 +85,20 @@ public class ServerCore : IAsyncDisposable
         });
     }
 
+    /// <summary>給網頁端看的一行提示（不進聊天紀錄，重新整理就不見）。framework 執行緒。</summary>
+    public void SendNotice(string text)
+    {
+        var response = new MessageResponse
+        {
+            Id = Guid.NewGuid(),
+            Timestamp = DateTime.Now.ToString("t", !Plugin.Config.Use24HourClock ? null : System.Globalization.CultureInfo.CreateSpecificCulture("es-ES")),
+            Templates = [new MessageTemplate { PayloadType = WebPayloadType.RawText, Color = 0xFF6060FF, Content = text }],
+        };
+        var notice = new NewMessageEvent(response);
+        foreach (var eventServer in HostContext.EventConnections.ToArray())
+            eventServer.OutboundQueue.Enqueue(notice);
+    }
+
     public void SendNewMessage(Message message)
     {
         if (!HostContext.IsActive)

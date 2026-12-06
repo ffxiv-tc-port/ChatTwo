@@ -436,6 +436,40 @@ internal static class RemoteSendRules
         return false;
     }
 
+    /// <summary>聊天內容本身（頻道指令之後那段）：不可有控制字元、不可含 /li、不可以斜線開頭。回 null＝可以。</summary>
+    private static string? CheckChatText(string text)
+    {
+        foreach (var c in text)
+        {
+            if (char.IsControl(c))
+                return "control";
+        }
+
+        if (HasLiToken(text))
+            return "li";
+        return text.StartsWith('/') ? "command" : null;
+    }
+
+    /// <summary>
+    /// 這台自己要送出的一整行（網頁介面 /send 用；和替另一台送出同一套規則）。不以斜線開頭＝一般聊天，
+    /// 以斜線開頭只認白名單頻道指令（後面可以沒有內容＝只切頻道）。回 null＝可以送；否則是原因代碼（同 <see cref="Compose"/>）。
+    /// </summary>
+    internal static string? CheckTypedLine(string line)
+    {
+        var trimmed = line.Trim();
+        if (trimmed.Length == 0)
+            return "empty";
+        if (!trimmed.StartsWith('/'))
+            return CheckChatText(trimmed);
+
+        var space = trimmed.IndexOf(' ');
+        var token = space < 0 ? trimmed : trimmed[..space];
+        if (FindAlias(token) == null)
+            return token.StartsWith("/li", StringComparison.OrdinalIgnoreCase) ? "li" : "command";
+        var rest = space < 0 ? string.Empty : trimmed[(space + 1)..].Trim();
+        return rest.Length == 0 ? null : CheckChatText(rest);
+    }
+
     /// <summary>
     /// 替另一台送出前的最後一道檢查（在要送的那一台上跑）。回 null＝可以送，<paramref name="command"/> 是要交給遊戲的整句；
     /// 否則是原因代碼。<paramref name="tellWorldName"/> 由呼叫端用自己的 World 表查（查不到給空字串）。
@@ -449,16 +483,8 @@ internal static class RemoteSendRules
         text = text.Trim();
         if (text.Length == 0)
             return "empty";
-        foreach (var c in text)
-        {
-            if (char.IsControl(c))
-                return "control";
-        }
-
-        if (HasLiToken(text))
-            return "li";
-        if (text.StartsWith('/'))
-            return "command";
+        if (CheckChatText(text) is { } why)
+            return why;
 
         if (channel.Wire == "tell")
         {

@@ -1949,4 +1949,10 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="Link_Problem_Notice">
           <value>[Chat 2] Two-PC link: {0}</value>
       </data>
+      <data name="Webinterface_SendRefused">
+          <value>Not sent ({0}). The web interface only sends chat and channel commands (/s, /p, /t Name@World text and the like); other commands, including /li, are never sent.</value>
+      </data>
+      <data name="Webinterface_SendRules">
+          <value>From the web interface you can send chat and channel commands only (the same list as the two-PC link); other slash commands, including /li, are refused.</value>
+      </data>
 </root>

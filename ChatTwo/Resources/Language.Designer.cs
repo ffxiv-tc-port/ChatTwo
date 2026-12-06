@@ -5540,5 +5540,23 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Link_Problem_Notice", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not sent ({0}). The web interface only sends chat and channel commands (/s, /p, /t Name@World text and the like); other commands, including /li, are never sent..
+        /// </summary>
+        internal static string Webinterface_SendRefused {
+            get {
+                return ResourceManager.GetString("Webinterface_SendRefused", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From the web interface you can send chat and channel commands only (the same list as the two-PC link); other slash commands, including /li, are refused..
+        /// </summary>
+        internal static string Webinterface_SendRules {
+            get {
+                return ResourceManager.GetString("Webinterface_SendRules", resourceCulture);
+            }
+        }
     }
 }

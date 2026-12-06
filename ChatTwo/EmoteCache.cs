@@ -22,8 +22,8 @@ public static class EmoteCache
         "DogLookingSussyAndCold", "DICKS"
     ];
 
-    private const string BetterTTV = "https://api.betterttv.net/3";
-    private const string GlobalEmotes = $"{BetterTTV}/cached/emotes/global";
+    // Only the bundled SharedEmoteList.json is used: no emote list is fetched from api.betterttv.net.
+    // Images still come from the CDN below, and only while the user has emotes turned on.
     private const string EmotePath = "https://cdn.betterttv.net/emote/{0}/3x";
 
     [Serializable]
@@ -61,32 +61,15 @@ public static class EmoteCache
 
         State = LoadingState.Loading;
 
-        // The online list is optional: without it the bundled SharedEmoteList.json still loads.
-        Emote[]? globalEmotes = null;
         try
         {
-            using var global = await ServerCore.HttpClient.GetAsync(GlobalEmotes);
-            global.EnsureSuccessStatusCode();
-            globalEmotes = JsonSerializer.Deserialize<Emote[]>(await global.Content.ReadAsStringAsync());
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.Error(ex, "BetterTTV global emote list could not be downloaded; using only the bundled list");
-        }
-
-        try
-        {
-            foreach (var emote in globalEmotes ?? [])
-                if (!NotWorking.Contains(emote.Code))
-                    Cache.TryAdd(emote.Code, emote);
-
             var jsonString = await File.ReadAllTextAsync(Path.Combine(Plugin.Interface.AssemblyLocation.Directory!.FullName, "SharedEmoteList.json"));
             foreach (var emote in JsonSerializer.Deserialize<Emote[]>(jsonString)!)
                 if (!NotWorking.Contains(emote.Code))
                     Cache.TryAdd(emote.Code, emote);
 
             SortedCodeArray = Cache.Keys.Order().ToArray();
-            Plugin.Log.Information($"BetterTTV emote cache ready: {SortedCodeArray.Length} emotes (online list: {(globalEmotes != null ? "yes" : "no")}, static SharedEmoteList.json)");
+            Plugin.Log.Information($"BetterTTV emote cache ready: {SortedCodeArray.Length} emotes (bundled SharedEmoteList.json only)");
             State = LoadingState.Done;
         }
         catch (Exception ex)

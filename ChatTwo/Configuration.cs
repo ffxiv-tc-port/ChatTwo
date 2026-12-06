@@ -108,7 +108,8 @@ public class Configuration : IPluginConfiguration
     public int MaxLinesToRender = 10_000; // 1-10000
     public bool Use24HourClock;
 
-    public bool ShowEmotes = true;
+    // Off for new installs (emote images come from an outside CDN); a saved settings file keeps its own value.
+    public bool ShowEmotes;
     public HashSet<string> BlockedEmotes = [];
 
     public bool FontsEnabled = true;

@@ -952,7 +952,7 @@ public class DbViewer : Window
                 await using (var fileStream = File.Open(Path.Join(InputPath, "FFXIV_Lodestone_SSF.ttf"), FileMode.OpenOrCreate))
                 {
                     await using var byteWriter = new BinaryWriter(fileStream);
-                    byteWriter.Write(Plugin.FontManager.GameSymFont);
+                    byteWriter.Write(await Plugin.FontManager.GetGameSymFontAsync());
                 }
 
                 Notification.Progress = 1.0f;

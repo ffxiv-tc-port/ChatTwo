@@ -3346,7 +3346,7 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Replaces words with their emote version, currently supports BetterTTV..
+        ///   Looks up a localized string similar to Replaces words with their emote version, using the emote list bundled with the plugin (BetterTTV emotes). The first time an emote is shown, its image is downloaded from BetterTTV's image server..
         /// </summary>
         internal static string Options_ShowEmotes_Desc {
             get {

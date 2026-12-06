@@ -99,7 +99,7 @@ public class RouteController
 
     private async Task GetLodestoneFont(HttpContextBase ctx)
     {
-        var data = HostContext.Core.Plugin.FontManager.GameSymFont;
+        var data = await HostContext.Core.Plugin.FontManager.GetGameSymFontAsync();
         await ctx.Response.Send(data);
     }
 

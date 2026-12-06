@@ -18,9 +18,12 @@ public class FontManager
 
     public IFontHandle FontAwesome = null!;
 
-    // Only consumed on-demand by the web interface (RouteController) and the debug DB export,
-    // never during font-atlas building, so it's safe to populate this in the background.
-    public byte[] GameSymFont = [];
+    // Lodestone symbol font: only the web interface and the debug HTML export use it, so it is read or
+    // downloaded the first time one of them asks, never at load. A failed download returns empty and is
+    // retried at most every 5 minutes.
+    private readonly object GameSymGate = new();
+    private Task<byte[]>? GameSymTask;
+    private long GameSymFailedAt = long.MinValue / 2;
 
     private ushort[] Ranges = [];
     private ushort[] TcRange = [];
@@ -33,31 +36,35 @@ public class FontManager
         36f, 40f, 45f, 46f, 68f, 90f,
     ];
 
-    public FontManager()
+    public Task<byte[]> GetGameSymFontAsync()
+    {
+        lock (GameSymGate)
+        {
+            if (GameSymTask is { IsCompleted: true, Result.Length: 0 } && Environment.TickCount64 - GameSymFailedAt >= 300_000)
+                GameSymTask = null;
+            return GameSymTask ??= Task.Run(LoadGameSymFont);
+        }
+    }
+
+    private async Task<byte[]> LoadGameSymFont()
     {
         var filePath = Path.Combine(Plugin.Interface.ConfigDirectory.FullName, "FFXIV_Lodestone_SSF.ttf");
-        if (File.Exists(filePath))
+        try
         {
-            GameSymFont = File.ReadAllBytes(filePath);
+            if (File.Exists(filePath))
+                return await File.ReadAllBytesAsync(filePath);
+
+            using var response = await ServerCore.HttpClient.GetAsync("https://img.finalfantasyxiv.com/lds/pc/global/fonts/FFXIV_Lodestone_SSF.ttf");
+            response.EnsureSuccessStatusCode();
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            Dalamud.Utility.FilesystemUtil.WriteAllBytesSafe(filePath, bytes);
+            return bytes;
         }
-        else
+        catch (Exception ex)
         {
-            // Fresh install / cleared cache: don't block plugin construction on an unbounded
-            // network call. Fetch in the background and populate once it lands.
-            Task.Run(async () =>
-            {
-                try
-                {
-                    var response = await ServerCore.HttpClient.GetAsync("https://img.finalfantasyxiv.com/lds/pc/global/fonts/FFXIV_Lodestone_SSF.ttf");
-                    var bytes = await response.Content.ReadAsByteArrayAsync();
-                    GameSymFont = bytes;
-                    Dalamud.Utility.FilesystemUtil.WriteAllBytesSafe(filePath, bytes);
-                }
-                catch (Exception ex)
-                {
-                    Plugin.Log.Warning(ex, "Failed to download Lodestone game symbol font");
-                }
-            });
+            Plugin.Log.Warning(ex, "Failed to load the Lodestone game symbol font");
+            GameSymFailedAt = Environment.TickCount64;
+            return [];
         }
     }
 

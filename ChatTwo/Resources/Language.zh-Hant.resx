@@ -1206,7 +1206,7 @@
         <value>顯示表情</value>
     </data>
   <data name="Options_ShowEmotes_Desc" xml:space="preserve">
-        <value>用表情替換單詞，目前支援 BetterTTV。</value>
+        <value>把單詞換成表情，只用插件內建的表情清單（BetterTTV 表情）。某個表情第一次出現時，圖片會從 BetterTTV 的圖片伺服器下載。</value>
     </data>
   <data name="Options_Emote_Tab" xml:space="preserve">
         <value>表情</value>

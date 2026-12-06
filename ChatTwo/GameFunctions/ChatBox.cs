@@ -29,7 +29,7 @@ public unsafe class ChatBox
         Utf8String* mes;
         try
         {
-            mes = Utf8String.FromSequence(message.NullTerminate());
+            mes = Chat.Utf8StringFromBytes(message);
         }
         catch (Exception ex)
         {

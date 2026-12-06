@@ -178,6 +178,15 @@ public sealed unsafe class Chat : IDisposable
     private static readonly TimeSpan LogThrottleInterval = TimeSpan.FromSeconds(30);
     private static readonly Dictionary<string, (DateTime Last, int Suppressed)> ThrottledLogs = new();
 
+    // FromSequence(ReadOnlySpan<byte>) 不鎖住陣列、照 C 字串讀到結尾 0 為止；這裡補結尾 0 並鎖到它回傳
+    // （回傳時已複製進原生字串，之後不再讀受管理陣列）。
+    internal static Utf8String* Utf8StringFromBytes(byte[] bytes)
+    {
+        var terminated = bytes.NullTerminate();
+        fixed (byte* p = terminated)
+            return Utf8String.FromSequence(p);
+    }
+
     // internal static rather than instance: ChatBox is a static class and needs the same throttle.
     // Sharing the one dictionary is deliberate - a second throttling mechanism would defeat the
     // point, since the failures being reported are process-wide and permanent for the session.
@@ -908,7 +917,7 @@ public sealed unsafe class Chat : IDisposable
         Utf8String* mes;
         try
         {
-            mes = Utf8String.FromSequence(message.NullTerminate());
+            mes = Utf8StringFromBytes(message);
         }
         catch (Exception ex)
         {
@@ -992,7 +1001,7 @@ public sealed unsafe class Chat : IDisposable
         try
         {
             uName = Utf8String.FromString(name);
-            uMessage = Utf8String.FromSequence(message.NullTerminate());
+            uMessage = Utf8StringFromBytes(message);
             if (uName == null || uMessage == null)
             {
                 Plugin.ChatGui.PrintError(Language.Chat_SendTell_Error);

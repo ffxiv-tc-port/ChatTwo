@@ -1952,6 +1952,9 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="Webinterface_SendRefused">
           <value>Not sent ({0}). The web interface only sends chat and channel commands (/s, /p, /t Name@World text and the like); other commands, including /li, are never sent.</value>
       </data>
+      <data name="Webinterface_EmptyPasswordRegenerated">
+          <value>The web interface password was empty, so a new one was generated and old logins were signed out. You can see it on the Webinterface settings page.</value>
+      </data>
       <data name="Webinterface_SendRules">
           <value>From the web interface you can send chat and channel commands only (the same list as the two-PC link); other slash commands, including /li, are refused.</value>
       </data>

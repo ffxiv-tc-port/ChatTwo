@@ -4228,6 +4228,15 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The web interface password was empty, so a new one was generated and old logins were signed out..
+        /// </summary>
+        internal static string Webinterface_EmptyPasswordRegenerated {
+            get {
+                return ResourceManager.GetString("Webinterface_EmptyPasswordRegenerated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Reset your password and invalidate all session tokens..
         /// </summary>
         internal static string Webinterface_PasswordReset_Tooltip {

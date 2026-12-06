@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography;
+using System.Text;
 
 namespace ChatTwo.Util;
 
@@ -21,5 +22,31 @@ public static class WebinterfaceUtil
     public static string GenerateSimpleToken()
     {
         return Convert.ToHexString(RandomNumberGenerator.GetBytes(15));
+    }
+
+    /// <summary>null、空字串、只有空白字元的密碼等於沒設：啟動前一律重產，登入時一律不放行。</summary>
+    public static bool IsUsablePassword(string? password) => !string.IsNullOrWhiteSpace(password);
+
+    /// <summary>密碼不能用時換一組新的（<paramref name="regenerated"/>＝true）；能用就原樣回傳。</summary>
+    public static string EnsureUsablePassword(string? current, out bool regenerated)
+    {
+        regenerated = !IsUsablePassword(current);
+        return regenerated ? GenerateSimpleAuthCode() : current!;
+    }
+
+    /// <summary>
+    /// 登入碼比對：任一邊不能用就拒絕；兩邊先各自雜湊再固定時間比較，比對時間不隨內容或長度變化。
+    /// 其餘照舊逐字比（不修剪空白、不忽略大小寫）。
+    /// </summary>
+    public static bool VerifyAuthCode(string? supplied, string? expected)
+    {
+        if (!IsUsablePassword(supplied) || !IsUsablePassword(expected))
+            return false;
+
+        Span<byte> a = stackalloc byte[SHA256.HashSizeInBytes];
+        Span<byte> b = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData(Encoding.UTF8.GetBytes(supplied!), a);
+        SHA256.HashData(Encoding.UTF8.GetBytes(expected!), b);
+        return CryptographicOperations.FixedTimeEquals(a, b);
     }
 }

@@ -155,7 +155,7 @@ public class RouteController
         RateLimit[ctx.Request.Source.IpAddress] = currentTick + 10_000;
 
         var authcode = HttpUtility.ParseQueryString(ctx.Request.DataAsString ?? "").Get("authcode");
-        if (authcode == null || authcode != Plugin.Config.WebinterfacePassword)
+        if (!WebinterfaceUtil.VerifyAuthCode(authcode, Plugin.Config.WebinterfacePassword))
             return await Redirect(ctx, "/", ("message", "Authentication failed"));
 
         var token = WebinterfaceUtil.GenerateSimpleToken();

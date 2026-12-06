@@ -143,6 +143,7 @@ public sealed class Plugin : IDalamudPlugin
 
             // This is called by followup functions if the player is already logged in
             ServerCore = new ServerCore(this);
+            ServerCore.EnsureUsablePassword(notify: Config.WebinterfaceEnabled);
 
             Commands = new Commands();
             Functions = new GameFunctions.GameFunctions(this);

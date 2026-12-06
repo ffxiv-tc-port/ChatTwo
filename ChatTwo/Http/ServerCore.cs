@@ -1,6 +1,8 @@
 ﻿using ChatTwo.Http.MessageProtocol;
+using ChatTwo.Resources;
 using ChatTwo.Ui.Handler;
 using ChatTwo.Util;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Plugin.Services;
 
 namespace ChatTwo.Http;
@@ -227,7 +229,33 @@ public class ServerCore : IAsyncDisposable
 
     public bool Start()
     {
+        EnsureUsablePassword(notify: true);
         return HostContext.Start();
+    }
+
+    /// <summary>
+    /// 密碼空白（設定檔被改成空字串或 null）就重產一組、清掉舊工作階段並存檔；<paramref name="notify"/> 時另跳通知。
+    /// 載入時與每次啟動網頁介面前都呼叫。
+    /// </summary>
+    public void EnsureUsablePassword(bool notify)
+    {
+        var password = WebinterfaceUtil.EnsureUsablePassword(Plugin.Config.WebinterfacePassword, out var regenerated);
+        if (!regenerated)
+            return;
+
+        Plugin.Config.WebinterfacePassword = password;
+        try
+        {
+            InvalidateSessions();
+        }
+        catch (Exception ex)
+        {
+            // Also runs from the plugin constructor: a failed save must not fail the load; the new password is already in effect.
+            Plugin.Log.Error(ex, "[Webinterface] 重產密碼後存檔失敗；新密碼這次載入期間有效。");
+        }
+        Plugin.Log.Information("[Webinterface] 網頁介面密碼是空的，已自動重產新密碼並讓舊的登入失效。");
+        if (notify)
+            WrapperUtil.AddNotification(Language.Webinterface_EmptyPasswordRegenerated, NotificationType.Warning);
     }
 
     public bool Run()

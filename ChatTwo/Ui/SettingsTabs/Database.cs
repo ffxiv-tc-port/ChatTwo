@@ -135,7 +135,7 @@ public sealed class Database : ISettingsTab
 
             // Copy the directory path instead of the file path so people can
             // paste it into their file explorer.
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_Path, MessageManager.DatabasePath()));
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_Path, MessageManager.DatabasePath()));
             if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
             {
                 var path = Path.GetDirectoryName(MessageManager.DatabasePath());
@@ -149,16 +149,16 @@ public sealed class Database : ISettingsTab
                 ImGuiUtil.Tooltip(Language.Options_Database_Metadata_CopyConfigPath);
             }
 
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_Size, StringUtil.BytesToString(DatabaseSize)));
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_Size, StringUtil.BytesToString(DatabaseSize)));
             if (ImGui.IsItemHovered())
                 ImGuiUtil.Tooltip(StringUtil.BytesToString(DatabaseSize));
 
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_LogSize, StringUtil.BytesToString(DatabaseLogSize)));
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_LogSize, StringUtil.BytesToString(DatabaseLogSize)));
             if (ImGui.IsItemHovered())
                 ImGuiUtil.Tooltip(StringUtil.BytesToString(DatabaseLogSize));
 
             var messageCount = Interlocked.Read(ref DatabaseMessageCount);
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_MessageCount, messageCount < 0 ? "?" : (object) messageCount));
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_MessageCount, messageCount < 0 ? "?" : (object) messageCount));
 
             if (ImGuiUtil.CtrlShiftButton(Language.Options_ClearDatabase_Button, Language.Options_ClearDatabase_Tooltip))
             {

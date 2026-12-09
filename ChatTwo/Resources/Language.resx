@@ -1958,4 +1958,7 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="Webinterface_SendRules">
           <value>From the web interface you can send chat and channel commands only (the same list as the two-PC link); other slash commands, including /li, are refused.</value>
       </data>
+      <data name="Options_ShowAllDescriptions">
+          <value>Show all descriptions</value>
+      </data>
 </root>

@@ -5567,5 +5567,14 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Webinterface_SendRules", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show all descriptions.
+        /// </summary>
+        internal static string Options_ShowAllDescriptions {
+            get {
+                return ResourceManager.GetString("Options_ShowAllDescriptions", resourceCulture);
+            }
+        }
     }
 }

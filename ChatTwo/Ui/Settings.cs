@@ -194,6 +194,12 @@ public sealed class SettingsWindow : Window
             IsOpen = false;
         }
 
+        ImGui.SameLine();
+
+        // A view preference, not a setting under edit: applies at once and is saved on its own.
+        if (ImGui.Checkbox(Language.Options_ShowAllDescriptions, ref Plugin.Config.ShowAllDescriptions))
+            Plugin.DeferredSaveFrames = 60;
+
         if (!save)
             return;
 

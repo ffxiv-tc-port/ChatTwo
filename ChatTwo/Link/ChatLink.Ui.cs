@@ -345,7 +345,7 @@ internal sealed partial class ChatLink
         {
             ImGuiUtil.HelpText(Language.Link_Pair_HostHelp);
             if (LocalAddresses.Count > 0)
-                ImGuiUtil.HelpText(string.Format(Language.Link_LocalAddresses, string.Join(", ", LocalAddresses)));
+                ImGuiUtil.NoteText(string.Format(Language.Link_LocalAddresses, string.Join(", ", LocalAddresses)));
         }
 
         if (HasKey)
@@ -363,10 +363,8 @@ internal sealed class LinkSettings(Plugin plugin, Configuration mutable) : ISett
 
     public void Draw(bool changed)
     {
-        ImGuiUtil.HelpText(Language.Link_Intro);
-        ImGui.Spacing();
-
-        ImGuiUtil.OptionCheckbox(ref mutable.LinkEnabled, Language.Link_Enable_Name);
+        // The intro hangs off the master switch: the top of the page has nothing else to put an icon next to.
+        ImGuiUtil.OptionCheckbox(ref mutable.LinkEnabled, Language.Link_Enable_Name, Language.Link_Intro);
         if (mutable.LinkEnabled)
         {
             using var indent = ImRaii.PushIndent(10.0f);
@@ -403,7 +401,7 @@ internal sealed class LinkSettings(Plugin plugin, Configuration mutable) : ISett
             ImGuiUtil.OptionCheckbox(ref mutable.LinkAllowRemoteSend, Language.Link_AllowSend_Name, Language.Link_AllowSend_Help);
         }
 
-        ImGuiUtil.HelpText(Language.Link_SaveFirst);
+        ImGuiUtil.NoteText(Language.Link_SaveFirst);
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();

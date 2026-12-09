@@ -1481,4 +1481,7 @@
   <data name="Options_Tab_SetTarget" xml:space="preserve">
         <value>Set to target</value>
     </data>
+      <data name="Options_ShowAllDescriptions">
+          <value>显示全部说明</value>
+      </data>
 </root>

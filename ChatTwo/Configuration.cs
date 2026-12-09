@@ -211,6 +211,10 @@ public class Configuration : IPluginConfiguration
     public string LinkKey = string.Empty;
     public bool LinkAutoTabDone;
 
+    // Settings-window help texts shown expanded instead of behind info icons. The checkbox edits the live
+    // config directly, so UpdateFrom deliberately does not copy it (saving the window's snapshot would undo it).
+    public bool ShowAllDescriptions;
+
     // Migration safety
     public MigrationStatus MigrationStatus = MigrationStatus.NotStarted;
 

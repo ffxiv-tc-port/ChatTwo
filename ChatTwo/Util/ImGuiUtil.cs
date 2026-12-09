@@ -15,6 +15,7 @@ using Dalamud.Interface.Style;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace ChatTwo.Util;
 
@@ -255,7 +256,25 @@ public static class ImGuiUtil
         return ret;
     }
 
-    public static void HelpText(string text)
+    // Which help texts the user clicked open; memory only, keyed by the text itself.
+    private static readonly HashSet<string> ExpandedHelp = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Fixed help for the control just drawn: an info icon after it (hover for the text, click to open
+    /// it in place), or the text itself while "Show all descriptions" is on. Anything the user must see
+    /// without looking for it (state, data, warnings) goes through <see cref="NoteText"/> instead.
+    /// </summary>
+    public static void HelpText(string text, bool sameLine = true)
+    {
+        // Full-width controls (vertical combos, collapsing headers) leave no room on their right; the
+        // icon then starts its own line instead of being drawn past the window edge.
+        var fits = ImGui.GetItemRectMax().X + ImGui.GetStyle().ItemSpacing.X + ImGui.GetFontSize()
+                   <= ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
+        TcUi.FoldText(text, ExpandedHelp, Plugin.Config.ShowAllDescriptions, sameLine && fits);
+    }
+
+    /// <summary>Grey wrapped text that always stays on the row (the original look of <see cref="HelpText"/>).</summary>
+    public static void NoteText(string text)
     {
         using (ImRaii.TextWrapPos(0.0f))
         using (ImRaii.PushColor(ImGuiCol.Text, ImGui.GetStyle().Colors[(int) ImGuiCol.TextDisabled]))
@@ -289,9 +308,9 @@ public static class ImGuiUtil
     public static bool DragFloatVertical(string label, string description, ref float value, float vSpeed = 1.0f, float vMin = float.MinValue, float vMax = float.MaxValue, string? format = null, ImGuiSliderFlags flags = ImGuiSliderFlags.None)
     {
         ImGui.TextUnformatted(label);
+        HelpText(description);
         ImGui.SetNextItemWidth(-1);
         var r = ImGui.DragFloat($"##{label}", ref value, vSpeed, vMin, vMax, format, flags);
-        HelpText(description);
 
         return r;
     }
@@ -299,9 +318,9 @@ public static class ImGuiUtil
     public static bool InputIntVertical(string label, string description, ref int value, int step = 1, int stepFast = 100, ImGuiInputTextFlags flags = ImGuiInputTextFlags.None)
     {
         ImGui.TextUnformatted(label);
+        HelpText(description);
         ImGui.SetNextItemWidth(-1);
         var r = ImGui.InputInt($"##{label}", ref value, step, stepFast, flags: flags);
-        HelpText(description);
 
         return r;
     }
@@ -617,26 +636,27 @@ public static class ImGuiUtil
         if (!node.Success)
             return;
 
-        HelpText(description);
+        // Own line: an icon right after the tree header would sit inside the header's click area.
+        HelpText(description, sameLine: false);
 
         // "This cannot be undone" is scan-on-sight information, not something to go hunting for,
         // so it sits on the row in warning colour instead of behind a hover.
         if (warning != null)
             WarningText(warning);
 
-        HelpText(Language.Options_MessageFilters_MatchTarget);
-
         // A real line, not a description of one. The separator between name and text comes from
         // the game's LogKind sheet and differs per channel and per client language, so telling
         // someone "the sender is included" still leaves them guessing which character to type -
         // and guessing wrong produces a rule that silently never matches.
         var sample = MessageFilterSet.SampleText();
-        HelpText(sample == null
+        NoteText(sample == null
             ? Language.Options_MessageFilters_SampleNone
             : string.Format(Language.Options_MessageFilters_Sample, Ellipsize(sample, SampleLimit)));
 
         if (sample is { Length: > SampleLimit } && ImGui.IsItemHovered())
             Tooltip(sample);
+
+        HelpText(Language.Options_MessageFilters_MatchTarget);
 
         ImGui.Spacing();
 
@@ -666,7 +686,7 @@ public static class ImGuiUtil
             if (compiled.Error != null)
                 WarningText(string.Format(Language.Options_MessageFilters_Invalid, compiled.Error));
             else if (compiled.Backtracking)
-                HelpText(Language.Options_MessageFilters_Backtracking);
+                NoteText(Language.Options_MessageFilters_Backtracking);
         }
 
         if (remove > -1)

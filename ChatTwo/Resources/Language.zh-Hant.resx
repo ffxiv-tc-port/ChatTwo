@@ -1959,4 +1959,7 @@
       <data name="Webinterface_SendRules">
           <value>從網頁介面只能送聊天與頻道指令（和兩台串接同一份清單），其他斜線指令（含 /li）一律不送。</value>
       </data>
+      <data name="Options_ShowAllDescriptions">
+          <value>顯示全部說明</value>
+      </data>
 </root>

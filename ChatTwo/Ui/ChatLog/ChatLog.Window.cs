@@ -17,6 +17,7 @@ using Dalamud.Interface.Windowing;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using Dalamud.Bindings.ImGui;
 using Lumina.Extensions;
+using TcUiKit;
 
 namespace ChatTwo.Ui.ChatLog;
 
@@ -1476,7 +1477,7 @@ public partial class ChatLog : Window, IChatWindow
         // settings window. See SettingsWindow.MirrorTabEdit.
         var identifier = tab.Identifier;
 
-        ImGui.SetNextItemWidth(250f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(TcUi.Px(250f));
         if (ImGui.InputText("##tab-name", ref tab.Name, 128))
         {
             var name = tab.Name;

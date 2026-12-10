@@ -719,7 +719,7 @@ public static class ImGuiUtil
 
     public static void ChannelSelector(string headerText, Dictionary<ChatType, (ChatSource Source, ChatSource Target)> chatCodes)
     {
-        var spacing = 3.0f * ImGuiHelpers.GlobalScale;
+        var spacing = TcUi.Px(3.0f);
 
         using var channelNode = ImRaii.TreeNode(headerText);
         if (!channelNode.Success)
@@ -782,7 +782,7 @@ public static class ImGuiUtil
                     continue;
 
                 ImGui.Text(Language.ImGuiUtil_ChannelSelector_Source);
-                ImGui.SameLine(400.0f * ImGuiHelpers.GlobalScale);
+                ImGui.SameLine(TcUi.Px(400.0f));
                 ImGui.Text(Language.ImGuiUtil_ChannelSelector_Target);
 
                 chatCodes.TryGetValue(type, out var sourcesEnum);
@@ -794,7 +794,7 @@ public static class ImGuiUtil
                     if (ImGui.CheckboxFlags($"{kind.Name()}##source", ref sources, (uint)kind))
                         chatCodes[type] = ((ChatSource)sources, sourcesEnum.Target);
 
-                    ImGui.SameLine(400.0f * ImGuiHelpers.GlobalScale);
+                    ImGui.SameLine(TcUi.Px(400.0f));
 
                     if (ImGui.CheckboxFlags($"{kind.Name()}##target", ref targets, (uint)kind))
                         chatCodes[type] = (sourcesEnum.Source, (ChatSource)targets);

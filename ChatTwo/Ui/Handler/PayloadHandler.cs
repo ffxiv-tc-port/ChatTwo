@@ -20,6 +20,7 @@ using Lumina.Excel.Sheets;
 using Action = System.Action;
 using DalamudPartyFinderPayload = Dalamud.Game.Text.SeStringHandling.Payloads.PartyFinderPayload;
 using ChatTwoPartyFinderPayload = ChatTwo.Util.PartyFinderPayload;
+using TcUiKit;
 
 namespace ChatTwo.Ui.Handler;
 
@@ -383,7 +384,7 @@ public sealed class PayloadHandler
 
     public void Hover(Payload payload)
     {
-        var hoverSize = 350f * ImGuiHelpers.GlobalScale;
+        var hoverSize = TcUi.Px(350f);
 
         switch (payload)
         {

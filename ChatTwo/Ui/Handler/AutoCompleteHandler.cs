@@ -4,6 +4,7 @@ using ChatTwo.Util;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
+using TcUiKit;
 
 namespace ChatTwo.Ui.Handler;
 
@@ -37,7 +38,7 @@ public class AutoCompleteHandler
             AutoCompleteOpen = false;
         }
 
-        ImGui.SetNextWindowSize(new Vector2(400, 300) * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextWindowSize(new Vector2(TcUi.Px(400), TcUi.Px(300)));
         using var popup = ImRaii.Popup(AutoCompleteId);
         if (!popup.Success)
         {

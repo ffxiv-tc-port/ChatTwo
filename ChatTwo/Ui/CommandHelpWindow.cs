@@ -5,6 +5,7 @@ using Dalamud.Interface.Windowing;
 using Dalamud.Utility;
 using Dalamud.Bindings.ImGui;
 using Lumina.Text.ReadOnly;
+using TcUiKit;
 
 namespace ChatTwo.Ui;
 
@@ -35,8 +36,9 @@ public class CommandHelpWindow : Window {
             DescriptionChunks = null;
         }
 
-        var width = 350;
-        var scaledWidth = width * ImGuiHelpers.GlobalScale;
+        var scaledWidth = TcUi.Px(350);
+        // Window 會再乘 GlobalScale ⇒ 先除掉，只留字級比。
+        var width = scaledWidth / ImGuiHelpers.GlobalScale;
         var pos = ChatLogWindow.LastWindowPos;
         switch (Plugin.Config.CommandHelpSide) {
             case CommandHelpSide.Right:

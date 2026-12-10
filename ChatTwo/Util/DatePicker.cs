@@ -8,6 +8,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Utility;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace ChatTwo.Util;
 
@@ -62,7 +63,7 @@ public static class DateWidget
                 date = tmp;
         }
 
-        ImGui.SameLine(0, 3.0f * ImGuiHelpers.GlobalScale);
+        ImGui.SameLine(0, TcUi.Px(3.0f));
 
         ImGuiUtil.IconButton(FontAwesomeIcon.Calendar, id.ToString());
         if (ImGui.IsItemHovered())
@@ -96,7 +97,7 @@ public static class DateWidget
 
         var labelSize = ImGui.CalcTextSize(label, true, 0);
 
-        var widthRequiredByCalendar = (2.0f * arrowLeftWidth) + (2.0f * arrowRightWidth) + LongestMonthWidth + ImGui.CalcTextSize("9999").X + (120.0f * ImGuiHelpers.GlobalScale);
+        var widthRequiredByCalendar = (2.0f * arrowLeftWidth) + (2.0f * arrowRightWidth) + LongestMonthWidth + ImGui.CalcTextSize("9999").X + (TcUi.Px(120.0f));
         var popupHeight = ((labelSize.Y + (2 * style.ItemSpacing.Y)) * HeightInItems) + (style.FramePadding.Y * 3);
 
         var valueChanged = false;

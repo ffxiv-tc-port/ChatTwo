@@ -22,6 +22,7 @@ using MessagePack;
 using Microsoft.Data.Sqlite;
 using MoreLinq;
 using Newtonsoft.Json;
+using TcUiKit;
 
 namespace ChatTwo.Ui;
 
@@ -109,12 +110,6 @@ public class DbViewer : Window
         ListLane = new HistoryLane(OpenConnection, ex => QueryFailed(ex, "list"));
         ContextLane = new HistoryLane(OpenConnection, ex => QueryFailed(ex, "context"));
 
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(475, 600),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
-
         RespectCloseHotkey = false;
         DisableWindowSounds = true;
 
@@ -144,6 +139,17 @@ public class DbViewer : Window
     // Messages keep arriving while the window is closed; reopening shows them.
     public override void OnOpen() => RefreshVersion++;
 
+    public override void PreDraw()
+    {
+        base.PreDraw();
+        // Window 會再乘 GlobalScale ⇒ 先除掉，只留字級比。
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(TcUi.Px(475), TcUi.Px(600)) / ImGuiHelpers.GlobalScale,
+            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
+        };
+    }
+
     private SqliteConnection OpenConnection() => Plugin.MessageManager.Store.OpenReadOnlyConnection();
 
     private void QueryFailed(Exception ex, string lane)
@@ -157,7 +163,7 @@ public class DbViewer : Window
 
     public override void Draw()
     {
-        var spacing = 3.0f * ImGuiHelpers.GlobalScale;
+        var spacing = TcUi.Px(3.0f);
 
         DrawFilterRow(spacing);
         DrawExportRow(spacing);
@@ -168,7 +174,7 @@ public class DbViewer : Window
 
         SubmitIfChanged();
 
-        ImGuiHelpers.ScaledDummy(5.0f);
+        ImGui.Dummy(new Vector2(TcUi.Px(5.0f)));
 
         using var tabBar = EndScope.TabBar("##history-tabs");
         if (!tabBar.Success)
@@ -311,7 +317,7 @@ public class DbViewer : Window
             Submitted.Page = results.Page;
         }
 
-        ImGui.SetNextItemWidth(Math.Min(350 * ImGuiHelpers.GlobalScale, ImGui.GetContentRegionAvail().X * 0.5f));
+        ImGui.SetNextItemWidth(Math.Min(TcUi.Px(350), ImGui.GetContentRegionAvail().X * 0.5f));
         if (ImGui.InputTextWithHint("##searchbar", Language.DbViewer_Search_Hint, ref SimpleSearchTerm, 100))
             TermEditedAt = Environment.TickCount64;
 
@@ -535,7 +541,7 @@ public class DbViewer : Window
         }
 
         var pending = context.Version != ContextVersion;
-        var spacing = 3.0f * ImGuiHelpers.GlobalScale;
+        var spacing = TcUi.Px(3.0f);
 
         if (ImGui.Checkbox(Language.DbViewer_Context_AllChannels, ref ContextAllChannels))
             OpenContext(context.Anchor);
@@ -716,7 +722,7 @@ public class DbViewer : Window
     private void ChannelSelection()
     {
         const string addTabPopup = "add-channel-popup";
-        var spacing = 3.0f * ImGuiHelpers.GlobalScale;
+        var spacing = TcUi.Px(3.0f);
 
         if (ImGui.Button(Language.DbViewer_Channels_Button))
             ImGui.OpenPopup(addTabPopup);

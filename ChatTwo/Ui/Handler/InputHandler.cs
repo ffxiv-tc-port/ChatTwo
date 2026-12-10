@@ -10,6 +10,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Memory;
 using FFXIVClientStructs.FFXIV.Client.UI;
+using TcUiKit;
 
 namespace ChatTwo.Ui.Handler;
 
@@ -111,7 +112,7 @@ public class InputHandler
             var tooltipDraw = Plugin.Config.PreviewPosition is PreviewPosition.Tooltip && Plugin.InputPreview.IsDrawable;
             if (tooltipDraw && ImGui.IsItemHovered())
             {
-                ImGui.SetNextWindowSize(new Vector2(500 * ImGuiHelpers.GlobalScale, -1));
+                ImGui.SetNextWindowSize(new Vector2(TcUi.Px(500), -1));
                 using var tooltip = ImRaii.Tooltip();
                 Plugin.InputPreview.DrawPreview();
             }

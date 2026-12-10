@@ -6,6 +6,7 @@ using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace ChatTwo.Ui.SettingsTabs;
 
@@ -37,7 +38,7 @@ public sealed class About : ISettingsTab
 
         ImGui.TextUnformatted(string.Format(Language.Options_About_Opening, Plugin.PluginName));
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(new Vector2(TcUi.Px(10.0f)));
 
         ImGui.TextUnformatted(Language.Options_About_Authors);
         ImGui.SameLine();
@@ -51,7 +52,7 @@ public sealed class About : ISettingsTab
         ImGui.SameLine();
         ImGui.TextColored(ImGuiColors.ParsedOrange, Plugin.Interface.Manifest.AssemblyVersion.ToString(3));
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(new Vector2(TcUi.Px(10.0f)));
 
         ImGui.TextUnformatted(Language.Options_About_Discord_Thread);
         ImGui.SameLine();
@@ -65,7 +66,7 @@ public sealed class About : ISettingsTab
         if (ImGuiUtil.IconButton(FontAwesomeIcon.ExternalLinkAlt, "githubIssues"))
             Dalamud.Utility.Util.OpenLink("https://github.com/Infiziert90/ChatTwo/issues");
 
-        ImGuiHelpers.ScaledDummy(10.0f);
+        ImGui.Dummy(new Vector2(TcUi.Px(10.0f)));
 
         ImGui.TextUnformatted(Language.Options_About_CrowdIn);
         ImGui.SameLine();

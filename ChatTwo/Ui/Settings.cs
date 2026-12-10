@@ -1,10 +1,12 @@
 using System.Numerics;
 using ChatTwo.Resources;
 using ChatTwo.Ui.SettingsTabs;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Dalamud.Utility;
 using Dalamud.Bindings.ImGui;
+using TcUiKit;
 
 namespace ChatTwo.Ui;
 
@@ -21,11 +23,6 @@ public sealed class SettingsWindow : Window
         Flags = ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
 
         SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(475, 600),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
-        };
 
         Plugin = plugin;
         Mutable = new Configuration();
@@ -140,6 +137,17 @@ public sealed class SettingsWindow : Window
             return;
 
         (Mutable.Tabs[a], Mutable.Tabs[b]) = (Mutable.Tabs[b], Mutable.Tabs[a]);
+    }
+
+    public override void PreDraw()
+    {
+        base.PreDraw();
+        // Window 會再乘 GlobalScale ⇒ 先除掉，只留字級比。
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(TcUi.Px(475), TcUi.Px(600)) / ImGuiHelpers.GlobalScale,
+            MaximumSize = new Vector2(float.MaxValue, float.MaxValue)
+        };
     }
 
     public override void Draw()

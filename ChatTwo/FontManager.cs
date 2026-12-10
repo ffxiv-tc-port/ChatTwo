@@ -134,6 +134,25 @@ public class FontManager
                 UnicodeRanges.Bopomofo,
                 UnicodeRanges.BopomofoExtended,
                 UnicodeRanges.CjkCompatibilityForms)
+            // Symbols players type in chat. The first merged font wins a codepoint, so the ones the global
+            // font already draws keep coming from it.
+            .With(
+                UnicodeRanges.LetterlikeSymbols,
+                UnicodeRanges.NumberForms,
+                UnicodeRanges.Arrows,
+                UnicodeRanges.MathematicalOperators,
+                UnicodeRanges.EnclosedAlphanumerics,
+                UnicodeRanges.BoxDrawing,
+                UnicodeRanges.BlockElements,
+                UnicodeRanges.GeometricShapes,
+                UnicodeRanges.MiscellaneousSymbols,
+                UnicodeRanges.Dingbats,
+                UnicodeRanges.KangxiRadicals,
+                UnicodeRanges.CjkStrokes,
+                UnicodeRanges.EnclosedCjkLettersandMonths,
+                UnicodeRanges.CjkCompatibility,
+                UnicodeRanges.CjkCompatibilityIdeographs,
+                UnicodeRanges.SmallFormVariants)
             .With(0x02C7)
             .With(0x02C9, 0x02CB)
             .With(0x02D9)

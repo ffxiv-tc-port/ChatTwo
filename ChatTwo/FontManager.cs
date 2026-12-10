@@ -116,17 +116,29 @@ public class FontManager
                 ranges.Add(extraRange.Range());
 
         Ranges = BuildRange(null, ranges.ToArray());
-        // GlyphRangesJapanese only covers the JIS kanji subset, so traditional Chinese characters
-        // outside it never make it into the atlas and render as blanks. zh-TW pulls in the full
-        // CJK Unified Ideographs block (plus Extension A) to cover them.
-        TcRange = default(FluentGlyphRangeBuilder)
+        TcRange = BuildTcRange();
+        JpRange = BuildRange(GlyphRangesJapanese.GlyphRanges);
+    }
+
+    // GlyphRangesJapanese only covers the JIS kanji subset, so traditional Chinese characters
+    // outside it never make it into the atlas and render as blanks. zh-TW pulls in the full
+    // CJK Unified Ideographs block (plus Extension A) to cover them. Neither the global font's ranges nor
+    // axis_12.fdt have bopomofo or its tone marks, so those come from this font too.
+    internal static ushort[] BuildTcRange() =>
+        default(FluentGlyphRangeBuilder)
             .WithLanguage("zh-TW")
             .With(
                 UnicodeRanges.CjkSymbolsandPunctuation,
                 UnicodeRanges.HalfwidthandFullwidthForms)
+            .With(
+                UnicodeRanges.Bopomofo,
+                UnicodeRanges.BopomofoExtended,
+                UnicodeRanges.CjkCompatibilityForms)
+            .With(0x02C7)
+            .With(0x02C9, 0x02CB)
+            .With(0x02D9)
+            .With(0x02EA, 0x02EB)
             .BuildExact();
-        JpRange = BuildRange(GlyphRangesJapanese.GlyphRanges);
-    }
 
     public void BuildFonts()
     {

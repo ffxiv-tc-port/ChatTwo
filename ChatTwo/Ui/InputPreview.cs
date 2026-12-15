@@ -53,6 +53,18 @@ public partial class InputPreview : Window
     private bool ValidDraw => !string.IsNullOrEmpty(InputHandler.ChatInput) && InputHandler.ChatInput.Length >= Plugin.Config.PreviewMinimum;
     private void UpdateConditionCheck(IFramework framework)
     {
+        try
+        {
+            UpdatePreview();
+        }
+        catch (Exception ex)
+        {
+            UpdateGuard.Report(nameof(InputPreview), ex);
+        }
+    }
+
+    private void UpdatePreview()
+    {
         Drawing = ValidDraw;
         if (!Drawing)
         {
@@ -89,6 +101,7 @@ public partial class InputPreview : Window
 
     public override void PreDraw()
     {
+        base.PreDraw();
         var pos = InputHandler.MainWindow.LastWindowPos;
         var size = InputHandler.MainWindow.LastWindowSize;
 

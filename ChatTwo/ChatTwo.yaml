@@ -1,20 +1,16 @@
 name: Chat 2
 author: Infi, Anna
-punchline: Electric Boogaloo - ♪ A whole new chat, a new fantastic chat window ♪
+punchline: 取代遊戲內建聊天視窗，提供分頁、過濾與歷史搜尋。
 description: |-
-  Chat 2 is a complete rewrite of the in-game chat window as a plugin.
-  It supports:
-
-  - Unlimited tabs
-  - Tabs that always send to a certain channel
-  - More flexible filtering
-  - RGB channel colouring
-  - Completely variable font size
-  - Sidebar tabs
-  - Unread counts
-  - Emotes
-  - Screenshot mode (obfuscate names)
-repo_url: https://github.com/Infiziert90/ChatTwo
+  Chat 2 完整重寫遊戲內建的聊天視窗，分頁、過濾與外觀都能自訂。
+  - 分頁數量不限，可讓分頁固定發送到指定頻道，並顯示未讀訊息數
+  - 每個分頁可自訂訊息過濾條件；頻道顏色與字型大小可調整
+  - 聊天記錄存在本機，可在聊天歷史視窗依日期、頻道與關鍵字搜尋
+  - 右鍵玩家名字可傳送好友申請、加入到黑名單
+  - 表情符號、側邊欄分頁、截圖模式（隱藏玩家名稱）
+  - 網頁介面：可用瀏覽器查看聊天內容（預設關閉）
+repo_url: https://github.com/ffxiv-tc-port/ChatTwo
+icon_url: https://raw.githubusercontent.com/ffxiv-tc-port/DalamudPluginsTC/main/icons/ChatTwo.png
 accepts_feedback: true
 tags:
   - Social

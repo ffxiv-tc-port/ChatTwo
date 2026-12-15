@@ -1,5 +1,5 @@
 ﻿using System.Numerics;
-using System.Runtime.InteropServices;
+using System.Text;
 using ChatTwo.Code;
 using ChatTwo.GameFunctions;
 using ChatTwo.GameFunctions.Types;
@@ -10,6 +10,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Memory;
 using FFXIVClientStructs.FFXIV.Client.UI;
+using TcUiKit;
 
 namespace ChatTwo.Ui.Handler;
 
@@ -45,6 +46,9 @@ public class InputHandler
 
     public readonly string InputHandlerId;
 
+    // Draw thread only. Passing the method itself would build a new delegate for the input box on every frame.
+    private ImGui.ImGuiInputTextCallbackDelegate? InputCallback;
+
     public InputHandler(IChatWindow mainWindow, Plugin plugin, string id)
     {
         MainWindow = mainWindow;
@@ -62,6 +66,8 @@ public class InputHandler
         var inputType = activeTab.CurrentChannel.UseTempChannel
             ? activeTab.CurrentChannel.TempChannel.ToChatType()
             : activeTab.CurrentChannel.Channel.ToChatType();
+        if (activeTab.FromOtherComputer)
+            inputType = Plugin.ChatLink?.PickedType(activeTab) ?? ChatType.Echo;
 
         var isCommand = ChatInput.Trim().StartsWith('/');
         if (isCommand)
@@ -84,7 +90,7 @@ public class InputHandler
             inputColour = ecColour;
 
         var push = inputColour != null;
-        using (ImRaii.PushColor(ImGuiCol.Text, push ? ColourUtil.RgbaToAbgr(inputColour!.Value) : 0, push))
+        using (new StyleColorScope(ImGuiCol.Text, push ? ColourUtil.RgbaToAbgr(inputColour!.Value) : 0, push))
         {
             var isChatEnabled = activeTab is { InputDisabled: false };
             if (isChatEnabled && (Activate || FocusedPreview))
@@ -94,11 +100,11 @@ public class InputHandler
             }
 
             var chatCopy = ChatInput;
-            using (ImRaii.Disabled(!isChatEnabled))
+            using (EndScope.Disabled(!isChatEnabled))
             {
                 var flags = InputFlags | (!isChatEnabled ? ImGuiInputTextFlags.ReadOnly : ImGuiInputTextFlags.None);
                 ImGui.SetNextItemWidth(inputWidth);
-                ImGui.InputTextWithHint("##chat2-input", isChatEnabled ? "": Language.ChatLog_DisabledInput, ref ChatInput, 500, flags, Callback);
+                ImGui.InputTextWithHint("##chat2-input", isChatEnabled ? "": Language.ChatLog_DisabledInput, ref ChatInput, 500, flags, InputCallback ??= Callback);
             }
             var inputActive = ImGui.IsItemActive();
             InputFocused = isChatEnabled && inputActive;
@@ -106,7 +112,7 @@ public class InputHandler
             var tooltipDraw = Plugin.Config.PreviewPosition is PreviewPosition.Tooltip && Plugin.InputPreview.IsDrawable;
             if (tooltipDraw && ImGui.IsItemHovered())
             {
-                ImGui.SetNextWindowSize(new Vector2(500 * ImGuiHelpers.GlobalScale, -1));
+                ImGui.SetNextWindowSize(new Vector2(TcUi.Px(500), -1));
                 using var tooltip = ImRaii.Tooltip();
                 Plugin.InputPreview.DrawPreview();
             }
@@ -127,7 +133,16 @@ public class InputHandler
                 if (ImGui.IsKeyDown(ImGuiKey.Enter) || ImGui.IsKeyDown(ImGuiKey.KeypadEnter))
                 {
                     Plugin.CommandHelpWindow.IsOpen = false;
-                    SendHandler.SendChatBox(activeTab, ref ChatInput, ref tellSpecial);
+                    // Typing in the other computer's tab asks that computer to send; nothing goes to this game.
+                    if (activeTab.FromOtherComputer)
+                    {
+                        tellSpecial = false;
+                        Plugin.ChatLink?.Submit(activeTab, ref ChatInput, SendHandler);
+                    }
+                    else
+                    {
+                        SendHandler.SendChatBox(activeTab, ref ChatInput, ref tellSpecial);
+                    }
 
                     if (activeTab.CurrentChannel.UseTempChannel)
                     {
@@ -160,9 +175,9 @@ public class InputHandler
                 }
             }
 
-            using (var context = ImRaii.ContextPopupItem("ChatInputContext"))
+            using (var context = EndScope.ContextPopupItem("ChatInputContext"))
             {
-                if (context)
+                if (context.Success)
                 {
                     using var pushedColor = ImRaii.PushColor(ImGuiCol.Text, normalColor);
                     if (ImGui.Selectable(Language.ChatLog_HideChat))
@@ -186,35 +201,20 @@ public class InputHandler
             UIGlobals.PlaySoundEffect(ChatOpenSfx);
         }
 
+        var buf = new ReadOnlySpan<byte>(data.Buf, data.BufTextLen);
+
         // Set the cursor pos to the user selected
         if (Plugin.InputPreview.SelectedCursorPos != -1)
         {
-            data.CursorPos = Plugin.InputPreview.SelectedCursorPos;
+            data.CursorPos = Utf8Cursor.CharToByte(buf, Plugin.InputPreview.SelectedCursorPos);
             Plugin.InputPreview.SelectedCursorPos = -1;
         }
 
-        CursorPos = data.CursorPos;
+        CursorPos = Utf8Cursor.ByteToChar(buf, data.CursorPos);
         if (data.EventFlag == ImGuiInputTextFlags.CallbackCompletion)
         {
-            if (data.CursorPos == 0)
-            {
-                AutoCompleteHandler.AutoCompleteInfo = new AutoCompleteInfo(string.Empty, data.CursorPos, data.CursorPos);
-                AutoCompleteHandler.AutoCompleteOpen = true;
-                AutoCompleteHandler.AutoCompleteSelection = 0;
-
-                return 0;
-            }
-
-            int white;
-            for (white = data.CursorPos - 1; white >= 0; white--)
-                if (data.Buf[white] == ' ')
-                    break;
-
-            var start = data.Buf + white + 1;
-            var end = data.CursorPos - white - 1;
-            var utf8Message = Marshal.PtrToStringUTF8((nint)start, end);
-            var correctedCursor = data.CursorPos - (end - utf8Message.Length);
-            AutoCompleteHandler.AutoCompleteInfo = new AutoCompleteInfo(utf8Message, white + 1, correctedCursor);
+            var (toComplete, start, end) = Utf8Cursor.CompletionSpan(Encoding.UTF8.GetString(buf), CursorPos);
+            AutoCompleteHandler.AutoCompleteInfo = new AutoCompleteInfo(toComplete, start, end);
             AutoCompleteHandler.AutoCompleteOpen = true;
             AutoCompleteHandler.AutoCompleteSelection = 0;
             return 0;
@@ -227,7 +227,7 @@ public class InputHandler
         if (Activate)
         {
             Activate = false;
-            data.CursorPos = ActivatePos > -1 ? ActivatePos : ChatInput.Length;
+            data.CursorPos = Utf8Cursor.CharToByte(buf, ActivatePos > -1 ? ActivatePos : ChatInput.Length);
             data.SelectionStart = data.SelectionEnd = data.CursorPos;
             ActivatePos = -1;
         }

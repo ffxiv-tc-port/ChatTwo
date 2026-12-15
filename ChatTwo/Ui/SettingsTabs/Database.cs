@@ -29,7 +29,16 @@ public sealed class Database : ISettingsTab
     private long DatabaseLastRefreshTicks;
     private long DatabaseSize;
     private long DatabaseLogSize;
-    private int DatabaseMessageCount;
+
+    // COUNT(*) takes tens of ms on a large database, so it runs on the thread pool on a connection of its own.
+    // -1 until the first count lands; one count at a time, and a refresh waits until the running one is done.
+    private long DatabaseMessageCount = -1;
+    private int CountRunning;
+    private bool CountFailureLogged;
+
+    private FileInfo? OldDb;
+    private FileInfo? MigratedOldDb;
+    private long OldDbCheckedTicks;
 
     public void Draw(bool changed)
     {
@@ -51,11 +60,31 @@ public sealed class Database : ISettingsTab
                 Mutable.LoadPreviousSession = false;
 
         ImGui.Spacing();
+
+        // Saving the settings window always runs ClearAllTabs + FilterAllTabsAsync, so both
+        // directions of this toggle are applied correctly without any extra handling here:
+        // turning it on back-fills the other characters, turning it off drops them again.
+        ImGuiUtil.OptionCheckbox(ref Mutable.CrossCharacterMessages, Language.Options_CrossCharacterMessages_Name, Language.Options_CrossCharacterMessages_Description);
+
+        ImGui.Spacing();
+
+        ImGuiUtil.MessageFilterEditor("db-filters", Language.Options_MessageFilters_Database_Name, Language.Options_MessageFilters_Database_Description, Mutable.DatabaseMessageFilters, Language.Options_MessageFilters_Database_Warning);
+
+        ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        var old = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat.db"));
-        var migratedOld = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat-litedb.db"));
+        // Looked up every 5 seconds rather than every frame; FileInfo caches the answer in between.
+        var now = Environment.TickCount64;
+        if (OldDb == null || MigratedOldDb == null || now - OldDbCheckedTicks >= 5000)
+        {
+            OldDb = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat.db"));
+            MigratedOldDb = new FileInfo(Path.Join(Plugin.Interface.ConfigDirectory.FullName, "chat-litedb.db"));
+            OldDbCheckedTicks = now;
+        }
+
+        var old = OldDb;
+        var migratedOld = MigratedOldDb;
         if (old.Exists || migratedOld.Exists)
         {
             ImGui.TextUnformatted(Language.Options_Database_Old_Heading);
@@ -83,22 +112,30 @@ public sealed class Database : ISettingsTab
             ImGui.Spacing();
         }
 
+        if (ImGui.Button(Language.DbViewer_Open))
+            Plugin.DbViewer.IsOpen = true;
+
+        if (ImGui.IsItemHovered())
+            ImGuiUtil.Tooltip(Language.DbViewer_Open_Tooltip);
+
+        ImGui.Spacing();
+
         ImGui.TextUnformatted(Language.Options_Database_Metadata_Heading);
         using (ImRaii.PushIndent(ImGui.GetStyle().IndentSpacing, false))
         {
             // Refresh the database size and message count every 5 seconds to avoid
             // constant stat calls and spamming the database.
-            if (DatabaseLastRefreshTicks + 5 * 1000 < Environment.TickCount64)
+            if (DatabaseLastRefreshTicks + 5 * 1000 < Environment.TickCount64 && Volatile.Read(ref CountRunning) == 0)
             {
                 DatabaseSize = Plugin.MessageManager.Store.DatabaseSize();
                 DatabaseLogSize = Plugin.MessageManager.Store.DatabaseLogSize();
-                DatabaseMessageCount = Plugin.MessageManager.Store.MessageCount();
+                StartMessageCount();
                 DatabaseLastRefreshTicks = Environment.TickCount64;
             }
 
             // Copy the directory path instead of the file path so people can
             // paste it into their file explorer.
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_Path, MessageManager.DatabasePath()));
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_Path, MessageManager.DatabasePath()));
             if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
             {
                 var path = Path.GetDirectoryName(MessageManager.DatabasePath());
@@ -112,15 +149,16 @@ public sealed class Database : ISettingsTab
                 ImGuiUtil.Tooltip(Language.Options_Database_Metadata_CopyConfigPath);
             }
 
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_Size, StringUtil.BytesToString(DatabaseSize)));
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_Size, StringUtil.BytesToString(DatabaseSize)));
             if (ImGui.IsItemHovered())
                 ImGuiUtil.Tooltip(StringUtil.BytesToString(DatabaseSize));
 
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_LogSize, StringUtil.BytesToString(DatabaseLogSize)));
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_LogSize, StringUtil.BytesToString(DatabaseLogSize)));
             if (ImGui.IsItemHovered())
                 ImGuiUtil.Tooltip(StringUtil.BytesToString(DatabaseLogSize));
 
-            ImGuiUtil.HelpText(string.Format(Language.Options_Database_Metadata_MessageCount, DatabaseMessageCount));
+            var messageCount = Interlocked.Read(ref DatabaseMessageCount);
+            ImGuiUtil.NoteText(string.Format(Language.Options_Database_Metadata_MessageCount, messageCount < 0 ? "?" : (object) messageCount));
 
             if (ImGuiUtil.CtrlShiftButton(Language.Options_ClearDatabase_Button, Language.Options_ClearDatabase_Tooltip))
             {
@@ -153,18 +191,62 @@ public sealed class Database : ISettingsTab
         }
 
         if (ImGuiUtil.CtrlShiftButton("Inject 10,000 messages", "Ctrl+Shift: creates 10,000 unique messages (async)"))
-            new Thread(() => InsertMessages(10_000)).Start();
+        {
+            // Player state is read here, on the framework thread; the worker only gets the copies.
+            var playerName = Plugin.PlayerState.CharacterName;
+            var worldId = Plugin.PlayerState.HomeWorld.ValueNullable?.RowId ?? 0;
+            new Thread(() => InsertMessagesGuarded(10_000, playerName, worldId)).Start();
+        }
         ImGui.Spacing();
     }
 
-    private void InsertMessages(int count)
+    // Draw thread only; the caller has checked CountRunning.
+    private void StartMessageCount()
+    {
+        Volatile.Write(ref CountRunning, 1);
+        var store = Plugin.MessageManager.Store;
+        Task.Run(() =>
+        {
+            try
+            {
+                using var conn = store.OpenReadOnlyConnection();
+                Interlocked.Exchange(ref DatabaseMessageCount, MessageStore.MessageCount(conn));
+            }
+            catch (Exception ex)
+            {
+                // The last count stays on screen; logged once so a locked database does not repeat every 5 seconds.
+                if (!CountFailureLogged)
+                {
+                    CountFailureLogged = true;
+                    Plugin.Log.Warning(ex, "Unable to count the stored messages");
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref CountRunning, 0);
+            }
+        });
+    }
+
+    // An exception escaping a thread we created ends the game process, so the whole body is caught.
+    private void InsertMessagesGuarded(int count, string playerName, uint worldId)
+    {
+        try
+        {
+            InsertMessages(count, playerName, worldId);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "Injecting test messages failed");
+        }
+    }
+
+    private void InsertMessages(int count, string playerName, uint worldId)
     {
         Plugin.Log.Info($"Inserting {count} messages due to user request");
 
         // Generate
         var stopwatch = Stopwatch.StartNew();
-        var playerName = Plugin.PlayerState.CharacterName;
-        var worldId = Plugin.PlayerState.HomeWorld.ValueNullable?.RowId ?? 0;
         var senderSource = new SeStringBuilder()
             .AddText("<")
             .Add(new PlayerPayload(playerName, worldId))

@@ -86,15 +86,30 @@ public class Configuration : IPluginConfiguration
     public bool DatabaseGatherCraftMessages;
     public bool LoadPreviousSession;
     public bool FilterIncludePreviousSessions;
+    public bool CrossCharacterMessages;
+
+    /// <summary>
+    /// Global rules for messages that should not exist at all: a match is neither written to the
+    /// message database nor shown in any tab. Same shape as the per-tab list on
+    /// <see cref="Tab.MessageFilters"/>, but that one only hides. This one is irreversible - a
+    /// message that was never stored cannot come back on the next refill.
+    /// </summary>
+    public List<MessageFilter> DatabaseMessageFilters = [];
     public bool SortAutoTranslate;
+
+    // Off by default, and a missing key also reads as off: the per-frame timing behind it is only
+    // worth its cost while someone is chasing a stutter.
+    public bool SlowFrameDiagnostics;
     public bool CollapseDuplicateMessages;
     public bool CollapseKeepUniqueLinks;
     public bool PlaySounds = true;
     public bool KeepInputFocus = true;
+    public bool InterceptKeybinds = true;
     public int MaxLinesToRender = 10_000; // 1-10000
     public bool Use24HourClock;
 
-    public bool ShowEmotes = true;
+    // Off for new installs (emote images come from an outside CDN); a saved settings file keeps its own value.
+    public bool ShowEmotes;
     public HashSet<string> BlockedEmotes = [];
 
     public bool FontsEnabled = true;
@@ -104,25 +119,52 @@ public class Configuration : IPluginConfiguration
     public SingleFontSpec GlobalFontV2 = new()
     {
         // dalamud only ships KR as regular, which chat2 used previously for global fonts
-        FontId = new DalamudAssetFontAndFamilyId(DalamudAsset.NotoSansCjkRegular),
+        FontId = new DalamudAssetFontAndFamilyId(DalamudAsset.NotoSansKrRegular),
         SizePt = 12.75f,
     };
     public SingleFontSpec JapaneseFontV2 = new()
     {
-        FontId = new DalamudAssetFontAndFamilyId(DalamudAsset.NotoSansCjkMedium),
+        FontId = new DalamudAssetFontAndFamilyId(DalamudAsset.NotoSansJpMedium),
         SizePt = 12.75f,
     };
     public bool ItalicEnabled;
     public SingleFontSpec ItalicFontV2 = new()
     {
-        FontId = new DalamudAssetFontAndFamilyId(DalamudAsset.NotoSansCjkRegular),
+        FontId = new DalamudAssetFontAndFamilyId(DalamudAsset.NotoSansKrRegular),
         SizePt = 12.75f,
     };
 
     public float TooltipOffset;
     public float WindowAlpha = 100f;
     public Dictionary<ChatType, uint> ChatColours = new();
+    // Contract for the live Plugin.Config: once loaded, this list is never edited in place - edits go
+    // through EditTabs, which swaps in a changed copy. The message thread, refill tasks and web
+    // requests enumerate it off the framework thread.
     public List<Tab> Tabs = [];
+
+    public void EditTabs(Action<List<Tab>> edit)
+    {
+        var copy = new List<Tab>(Tabs);
+        edit(copy);
+        Tabs = copy;
+    }
+
+    // Running-max cache for ChatLog.DrawConditions()'s "hide when inactive" check: the max
+    // LastActivity across tabs that are always eligible to keep the window shown
+    // (!PopOut && UnhideOnActivity). Kept in sync incrementally from Tab.AddMessage and
+    // recalculated wholesale wherever tab membership (PopOut/UnhideOnActivity/the Tabs list
+    // itself) can change, so DrawConditions never has to re-scan Tabs every frame.
+    [NonSerialized] public long MaxUnhideEligibleTabActivity;
+
+    public void RecalculateMaxUnhideEligibleTabActivity()
+    {
+        var max = 0L;
+        foreach (var tab in Tabs)
+            if (!tab.PopOut && tab.UnhideOnActivity && tab.LastActivity > max)
+                max = tab.LastActivity;
+
+        MaxUnhideEligibleTabActivity = max;
+    }
 
     public bool OverrideStyle;
     public string? ChosenStyle;
@@ -135,8 +177,43 @@ public class Configuration : IPluginConfiguration
     public bool WebinterfaceAutoStart;
     public string WebinterfacePassword = WebinterfaceUtil.GenerateSimpleAuthCode();
     public int WebinterfacePort = 9000;
+    // Contract: never changed in place after load. Web request threads add and test tokens while the
+    // framework thread saves (enumerates) the config, so every change swaps in a new set.
     public HashSet<string> AuthStore = [];
+    private static readonly object AuthStoreWriteLock = new();
+
+    public void AddAuthToken(string token)
+    {
+        lock (AuthStoreWriteLock)
+            AuthStore = new HashSet<string>(AuthStore) { token };
+    }
+
+    public void ClearAuthTokens()
+    {
+        lock (AuthStoreWriteLock)
+            AuthStore = [];
+    }
     public int WebinterfaceMaxLinesToSend = 1000; // 1-10000
+
+    // Two-PC link. The key and the auto-tab flag are written by the link itself at runtime, so UpdateFrom
+    // deliberately does not copy them: the settings window's snapshot would otherwise undo a fresh pairing.
+    public bool LinkEnabled;
+    public Link.LinkRole LinkRole = Link.LinkRole.Host;
+    public string LinkPeerAddress = string.Empty;
+    public int LinkPort = Link.ChatLink.DefaultPort;
+    // Empty = listen on every interface and keep only private sources (the original behaviour).
+    public string LinkBindAddress = string.Empty;
+    public bool LinkShareChat = true;
+    public bool LinkAllowRemoteSend;
+    // Legacy plaintext copy only: the key now lives DPAPI-sealed in link-key.dat. Kept so an older
+    // settings file still loads; ChatLink moves a value found here into that file and empties these.
+    public string LinkKeyId = string.Empty;
+    public string LinkKey = string.Empty;
+    public bool LinkAutoTabDone;
+
+    // Settings-window help texts shown expanded instead of behind info icons. The checkbox edits the live
+    // config directly, so UpdateFrom deliberately does not copy it (saving the window's snapshot would undo it).
+    public bool ShowAllDescriptions;
 
     // Migration safety
     public MigrationStatus MigrationStatus = MigrationStatus.NotStarted;
@@ -181,15 +258,19 @@ public class Configuration : IPluginConfiguration
         DatabaseGatherCraftMessages = other.DatabaseGatherCraftMessages;
         LoadPreviousSession = other.LoadPreviousSession;
         FilterIncludePreviousSessions = other.FilterIncludePreviousSessions;
+        CrossCharacterMessages = other.CrossCharacterMessages;
+        DatabaseMessageFilters = other.DatabaseMessageFilters.Select(f => f.Clone()).ToList();
         SortAutoTranslate = other.SortAutoTranslate;
+        SlowFrameDiagnostics = other.SlowFrameDiagnostics;
         CollapseDuplicateMessages = other.CollapseDuplicateMessages;
         CollapseKeepUniqueLinks = other.CollapseKeepUniqueLinks;
         PlaySounds = other.PlaySounds;
         KeepInputFocus = other.KeepInputFocus;
+        InterceptKeybinds = other.InterceptKeybinds;
         MaxLinesToRender = other.MaxLinesToRender;
         Use24HourClock = other.Use24HourClock;
         ShowEmotes = other.ShowEmotes;
-        BlockedEmotes = other.BlockedEmotes;
+        BlockedEmotes = other.BlockedEmotes.ToHashSet();
         FontsEnabled = other.FontsEnabled;
         ItalicEnabled = other.ItalicEnabled;
         ExtraGlyphRanges = other.ExtraGlyphRanges;
@@ -211,7 +292,16 @@ public class Configuration : IPluginConfiguration
         WebinterfacePassword = other.WebinterfacePassword;
         WebinterfacePort = other.WebinterfacePort;
         WebinterfaceMaxLinesToSend = other.WebinterfaceMaxLinesToSend;
+        LinkEnabled = other.LinkEnabled;
+        LinkRole = other.LinkRole;
+        LinkPeerAddress = other.LinkPeerAddress;
+        LinkPort = other.LinkPort;
+        LinkBindAddress = other.LinkBindAddress;
+        LinkShareChat = other.LinkShareChat;
+        LinkAllowRemoteSend = other.LinkAllowRemoteSend;
         MigrationStatus = other.MigrationStatus;
+
+        RecalculateMaxUnhideEligibleTabActivity();
     }
 }
 
@@ -254,10 +344,19 @@ public class Tab
     public bool ExtraChatAll;
     public HashSet<Guid> ExtraChatChannels = [];
 
+    /// <summary>
+    /// Rules hiding messages from this tab by their text. Purely a view filter - the messages
+    /// are still stored, so deleting a rule brings them back on the next refill. The global
+    /// <see cref="Configuration.DatabaseMessageFilters"/> is the destructive counterpart.
+    /// </summary>
+    public List<MessageFilter> MessageFilters = [];
+
     public UnreadMode UnreadMode = UnreadMode.Unseen;
     public bool UnhideOnActivity;
     public bool DisplayTimestamp = true;
     public InputChannel? Channel;
+    // false: Channel is only applied when the tab is switched to (or on login); the user may change it afterwards.
+    public bool LockChannel = true;
     public bool PopOut;
     public bool IndependentOpacity;
     public float Opacity = 100f;
@@ -279,6 +378,10 @@ public class Tab
     public bool AllSenderMessages;
     public TellTarget TellTarget = TellTarget.Empty();
 
+    // Contract: such a tab holds only lines from the other computer (Message.FromOtherComputer), every
+    // other tab only this computer's. Tab.Matches enforces it for every path that fills a tab.
+    public bool FromOtherComputer;
+
     [NonSerialized] public uint Unread;
     [NonSerialized] public uint LastSendUnread;
     [NonSerialized] public long LastActivity;
@@ -290,6 +393,17 @@ public class Tab
 
     public bool Matches(Message message)
     {
+        if (message.FromOtherComputer != FromOtherComputer)
+            return false;
+
+        // Text rules run first so they also cover tell tabs, which take an early return below.
+        if (MessageFilterSet.Blocks(MessageFilters, message))
+            return false;
+
+        // The other computer's lines carry no content ids, so the tell-target rules below cannot apply.
+        if (FromOtherComputer)
+            return message.Matches(SelectedChannels, ExtraChatAll, ExtraChatChannels);
+
         if (Channel == InputChannel.Tell && TellTarget.IsSet())
         {
             if (!message.Code.IsPlayerMessage())
@@ -322,7 +436,17 @@ public class Tab
 
         Unread += 1;
         if (message.Matches(Plugin.Config.InactivityHideChannelsV2, Plugin.Config.InactivityHideExtraChatAll, Plugin.Config.InactivityHideExtraChatChannels))
+        {
             LastActivity = Environment.TickCount64;
+
+            // Keep Configuration.MaxUnhideEligibleTabActivity's running max in sync instead of
+            // ChatLog.DrawConditions() having to re-scan every tab each frame. Only tabs that
+            // are unconditionally eligible (not popped out, UnhideOnActivity) feed this cache;
+            // the current-tab special case is still checked live in DrawConditions since it's
+            // an O(1) check.
+            if (!PopOut && UnhideOnActivity && LastActivity > Plugin.Config.MaxUnhideEligibleTabActivity)
+                Plugin.Config.MaxUnhideEligibleTabActivity = LastActivity;
+        }
     }
 
     public void Clear()
@@ -336,12 +460,14 @@ public class Tab
             SelectedChannels = SelectedChannels.ToDictionary(pair => pair.Key, pair => pair.Value),
             ExtraChatAll = ExtraChatAll,
             ExtraChatChannels = ExtraChatChannels.ToHashSet(),
+            MessageFilters = MessageFilters.Select(f => f.Clone()).ToList(),
             UnreadMode = UnreadMode,
             UnhideOnActivity = UnhideOnActivity,
             Unread = Unread,
             LastActivity = LastActivity,
             DisplayTimestamp = DisplayTimestamp,
             Channel = Channel,
+            LockChannel = LockChannel,
             PopOut = PopOut,
             IndependentOpacity = IndependentOpacity,
             Opacity = Opacity,
@@ -361,6 +487,7 @@ public class Tab
             IsTempTab = IsTempTab,
             AllSenderMessages = AllSenderMessages,
             TellTarget = TellTarget.Clone(),
+            FromOtherComputer = FromOtherComputer,
         };
     }
 
@@ -375,16 +502,32 @@ public class Tab
         private readonly List<Message> Messages;
         private readonly HashSet<Guid> TrackedMessageIds;
 
+        // Holds no state of its own (the lock and the list are this object's), so every reader gets the same one.
+        private readonly RLockedMessageList ReadOnlyView;
+
+        // What a login refill needs to know it may skip rows (MessageManager.RefillAfterLogin), under LockSlim:
+        // ids dropped by the display limit since the last refill (null = too many to keep, refill everything),
+        // and how many times anything else took messages out.
+        private List<(Guid Id, long Date)>? PrunedSinceRefill = [];
+        private long Removals;
+
+        // Under LockSlim. Pruned counts messages dropped from the front by the display limit; Edits counts every
+        // other change that is not an append at the end (sort, clear, removal). The draw loop keys its row cache on them.
+        private long Pruned;
+        private long Edits;
+
         public MessageList()
         {
             Messages = [];
             TrackedMessageIds = [];
+            ReadOnlyView = new RLockedMessageList(LockSlim, Messages, this);
         }
 
         public MessageList(int initialCapacity)
         {
             Messages = new List<Message>(initialCapacity);
             TrackedMessageIds = new HashSet<Guid>(initialCapacity);
+            ReadOnlyView = new RLockedMessageList(LockSlim, Messages, this);
         }
 
         public void AddPrune(Message message, int max)
@@ -409,7 +552,14 @@ public class Tab
                 foreach (var message in messages)
                     AddLocked(message);
 
-                SortLocked();
+                // Only a real reorder is an edit: when the list is already in date order (nothing added, or
+                // everything added landed in order at the end) the draw loop sees a plain append.
+                if (!IsSortedLocked())
+                {
+                    SortLocked();
+                    Edits++;
+                }
+
                 PruneMaxLocked(max);
             }
             finally
@@ -434,11 +584,52 @@ public class Tab
             {
                 Messages.Clear();
                 TrackedMessageIds.Clear();
+                Removals++;
+                Edits++;
             }
             finally
             {
                 LockSlim.Release();
             }
+        }
+
+        /// <summary>
+        /// Drops every message matching the predicate. Used when a channel is turned off for a
+        /// tab so the messages already on screen go away immediately, instead of having to
+        /// re-read the whole store. Must not be called while a TryGetReadOnly lock is held -
+        /// LockSlim is not reentrant.
+        /// </summary>
+        public void RemoveWhere(Predicate<Message> predicate)
+        {
+            LockSlim.Wait(-1);
+            try
+            {
+                for (var i = Messages.Count - 1; i >= 0; i--)
+                {
+                    if (!predicate(Messages[i]))
+                        continue;
+
+                    TrackedMessageIds.Remove(Messages[i].Id);
+                    Messages.RemoveAt(i);
+                    Removals++;
+                    Edits++;
+                }
+            }
+            finally
+            {
+                LockSlim.Release();
+            }
+        }
+
+        // A linear scan: far cheaper than the sort it saves. The whole list is checked, so a list that
+        // is out of order for any reason still gets sorted, as before.
+        private bool IsSortedLocked()
+        {
+            for (var i = 1; i < Messages.Count; i++)
+                if (Messages[i - 1].Date > Messages[i].Date)
+                    return false;
+
+            return true;
         }
 
         private void SortLocked()
@@ -450,8 +641,37 @@ public class Tab
         {
             while (Messages.Count > max)
             {
-                TrackedMessageIds.Remove(Messages[0].Id);
+                var pruned = Messages[0];
+                TrackedMessageIds.Remove(pruned.Id);
                 Messages.RemoveAt(0);
+                Pruned++;
+
+                if (PrunedSinceRefill == null)
+                    continue;
+                if (PrunedSinceRefill.Count < MessageManager.MessageDisplayLimit)
+                    PrunedSinceRefill.Add((pruned.Id, pruned.Date.ToUnixTimeMilliseconds()));
+                else
+                    PrunedSinceRefill = null;
+            }
+        }
+
+        /// <summary>
+        /// Starts a new refill period: hands back the ids pruned since the previous call (null when there were too
+        /// many to keep) and the removal count, which only changes when something other than pruning took messages out.
+        /// </summary>
+        public List<(Guid Id, long Date)>? TakeRefillLog(out long removals)
+        {
+            LockSlim.Wait(-1);
+            try
+            {
+                var pruned = PrunedSinceRefill;
+                PrunedSinceRefill = [];
+                removals = Removals;
+                return pruned;
+            }
+            finally
+            {
+                LockSlim.Release();
             }
         }
 
@@ -460,7 +680,10 @@ public class Tab
         /// </summary>
         public async Task<Message[]> GetCopy(int millisecondsTimeout = -1)
         {
-            await LockSlim.WaitAsync(millisecondsTimeout);
+            // Releasing a lock this call never got would let two holders in and later overflow the semaphore.
+            if (!await LockSlim.WaitAsync(millisecondsTimeout))
+                throw new TimeoutException("Message list lock not acquired");
+
             try
             {
                 return Messages.ToArray();
@@ -472,17 +695,20 @@ public class Tab
         }
 
         /// <summary>
-        /// GetReadOnly returns a read-only list of messages while holding a
-        /// reader lock. The list should be used with a using statement.
+        /// Returns a read-only list of messages while holding the lock, to be disposed exactly once
+        /// (a using statement). Null when the lock was not acquired in time: nothing is held then,
+        /// so there is nothing to dispose.
         /// </summary>
-        public RLockedMessageList GetReadOnly(int millisecondsTimeout = -1)
+        public RLockedMessageList? TryGetReadOnly(int millisecondsTimeout)
         {
-            LockSlim.Wait(millisecondsTimeout);
-            return new RLockedMessageList(LockSlim, Messages);
+            return LockSlim.Wait(millisecondsTimeout) ? ReadOnlyView : null;
         }
 
-        public class RLockedMessageList(SemaphoreSlim lockSlim, List<Message> messages) : IReadOnlyList<Message>, IDisposable
+        public class RLockedMessageList(SemaphoreSlim lockSlim, List<Message> messages, MessageList owner) : IReadOnlyList<Message>, IDisposable
         {
+            public long Pruned => owner.Pruned;
+            public long Edits => owner.Edits;
+
             public IEnumerator<Message> GetEnumerator()
             {
                 return messages.GetEnumerator();
@@ -525,7 +751,11 @@ public class UsedChannel
     public void SetChannel(InputChannel channel)
     {
         Channel = channel;
-        Name = [];
+
+        // Called every frame for a tab with a fixed channel. Name lists are never edited in place, so an empty one is
+        // kept rather than replaced by another empty one.
+        if (Name.Count > 0)
+            Name = [];
     }
 
     public UsedChannel Clone()

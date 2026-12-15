@@ -506,7 +506,7 @@
     <value>登录时显示之前的聊天会话</value>
   </data>
   <data name="Options_LoadPreviousSession_Description">
-    <value>登入后，将上次登出时的消息填充聊天内容。</value>
+    <value>等同于开启下方的“在填充标签页时包括以前的会话”：登录后会从数据库加载之前的消息填充标签页（最多 10000 条）。此选项本身没有其他作用。</value>
   </data>
   <data name="Options_Database_Tab">
     <value>数据库</value>
@@ -1162,6 +1162,12 @@
   <data name="Options_AdjustPosition_Warning" xml:space="preserve">
         <value>注意，此更改将立即适用且无法取消！</value>
     </data>
+  <data name="Options_InterceptKeybinds_Name" xml:space="preserve">
+        <value>拦截游戏聊天快捷键</value>
+    </data>
+  <data name="Options_InterceptKeybinds_Description" xml:space="preserve">
+        <value>按下游戏的聊天快捷键（打开聊天、回复、频道切换等）时改为聚焦 ChatTwo 的输入框。关闭后这些按键会交回游戏原生聊天输入框。</value>
+    </data>
   <data name="Options_KeepInputFocus_Name" xml:space="preserve">
         <value>保持输入焦点</value>
     </data>
@@ -1475,4 +1481,7 @@
   <data name="Options_Tab_SetTarget" xml:space="preserve">
         <value>Set to target</value>
     </data>
+      <data name="Options_ShowAllDescriptions">
+          <value>显示全部说明</value>
+      </data>
 </root>

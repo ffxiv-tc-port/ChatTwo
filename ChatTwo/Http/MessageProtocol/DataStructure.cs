@@ -117,7 +117,7 @@ public struct ErrorResponse(string reason)
 /// Greater than or equal 2 characters
 /// Less than or equal 500 characters
 /// </summary>
-public struct IncomingMessage()
+public class IncomingMessage
 {
     [JsonProperty("message")] public string Message = string.Empty;
 }
@@ -125,7 +125,7 @@ public struct IncomingMessage()
 /// <summary>
 /// The channel type must be a valid <see cref="InputChannel"/>
 /// </summary>
-public struct IncomingChannel()
+public class IncomingChannel
 {
     [JsonProperty("channel")] public InputChannel Channel = InputChannel.Invalid;
 }
@@ -133,7 +133,7 @@ public struct IncomingChannel()
 /// <summary>
 /// The tabs index must be a valid int
 /// </summary>
-public struct IncomingTab()
+public class IncomingTab
 {
     [JsonProperty("index")] public int Index = -1;
 }

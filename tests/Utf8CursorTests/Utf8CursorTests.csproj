@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- 離線測試：輸入列游標的 UTF-8 位元組位移與字元索引互轉（Util/Utf8Cursor.cs）。
+         只編那一個檔，不引用 Dalamud。不在 ChatTwo.sln 裡、不在 ChatTwo 專案目錄底下：CI 與出貨包都碰不到它。
+         CursorSource 可指到別的檔（給突變體驗證用），預設是正式那份。執行方式寫在 Program.cs 開頭。 -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <CursorSource Condition="'$(CursorSource)' == ''">../../ChatTwo/Util/Utf8Cursor.cs</CursorSource>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="$(CursorSource)" Link="Utf8Cursor.cs" />
+    </ItemGroup>
+</Project>

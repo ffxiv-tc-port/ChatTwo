@@ -44,16 +44,31 @@ public sealed class TypingIpc : IDisposable
     private ChatInputState GetState()
         => BuildState();
 
+    // Runs inside Plugin.Draw: nothing in here, a subscriber's exception included, may reach Dalamud's draw
+    // handler. Logged once: the state changes on every keystroke, and so would the failure.
     public void Update()
     {
-        var state = BuildState();
-        if (HasState && state.Equals(LastState))
-            return;
+        try
+        {
+            var state = BuildState();
+            if (HasState && state.Equals(LastState))
+                return;
 
-        HasState = true;
-        LastState = state;
-        StateChangedGate.SendMessage(state);
+            HasState = true;
+            LastState = state;
+            StateChangedGate.SendMessage(state);
+        }
+        catch (Exception ex)
+        {
+            if (FailureLogged)
+                return;
+
+            FailureLogged = true;
+            Plugin.Log.Error(ex, "IPC: updating ChatTwo.ChatInputStateChanged failed, possibly in a subscriber (not logged again this session)");
+        }
     }
+
+    private bool FailureLogged;
 
     public void Dispose()
     {

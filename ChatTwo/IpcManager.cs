@@ -25,12 +25,27 @@ public sealed class IpcManager : IDisposable
 
         InvokeGate = Plugin.Interface.GetIpcProvider<string, PlayerPayload?, ulong, Payload?, SeString?, SeString?, object?>("ChatTwo.Invoke");
 
-        AvailableGate.SendMessage();
+        // Dalamud's SendMessage does not catch subscriber exceptions; here one would fail the plugin load.
+        try
+        {
+            AvailableGate.SendMessage();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "IPC: a ChatTwo.Available subscriber threw");
+        }
     }
 
     public void Invoke(string id, PlayerPayload? sender, ulong contentId, Payload? payload, SeString? senderString, SeString? content)
     {
-        InvokeGate.SendMessage(id, sender, contentId, payload, senderString, content);
+        try
+        {
+            InvokeGate.SendMessage(id, sender, contentId, payload, senderString, content);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Error(ex, "IPC: a ChatTwo.Invoke subscriber threw");
+        }
     }
 
     private string Register()
@@ -47,7 +62,8 @@ public sealed class IpcManager : IDisposable
 
     public void Dispose()
     {
-        UnregisterGate.UnregisterFunc();
+        // 建構子用 RegisterAction 註冊，要用配對的 UnregisterAction 才會清掉（UnregisterFunc 只清 Func 那一格）。
+        UnregisterGate.UnregisterAction();
         RegisterGate.UnregisterFunc();
         Registered.Clear();
     }

@@ -3,6 +3,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Bindings.ImGui;
 using System.Collections;
 using Dalamud.Interface.Utility.Raii;
+using TcUiKit;
 
 namespace ChatTwo.Util;
 
@@ -66,7 +67,7 @@ public static class SearchSelector
         if (close)
             return false;
 
-        ImGui.SetNextWindowSize(options.Size ?? new Vector2(0, 250 * ImGuiHelpers.GlobalScale));
+        ImGui.SetNextWindowSize(options.Size ?? new Vector2(0, TcUi.Px(250)));
         using var popup = ImRaii.ContextPopupItem(id, options.PopupFlags);
         if (!popup.Success)
             return false;

@@ -14,6 +14,10 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
     private Configuration Mutable { get; } = mutable;
     public string Name => Language.Options_Webinterface_Tab + "###tabs-Webinterface";
 
+    private bool UriResolved;
+    private int UriPort;
+    private Uri? CachedUri;
+
     public void Draw(bool changed)
     {
         if (ImGui.CollapsingHeader(Language.Webinterface_UsageNotice, ImGuiTreeNodeFlags.DefaultOpen))
@@ -41,6 +45,7 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
         ImGui.Spacing();
 
         ImGuiUtil.OptionCheckbox(ref Mutable.WebinterfaceEnabled, Language.Options_WebinterfaceEnable_Name, Language.Options_WebinterfaceEnable_Description);
+        ImGuiUtil.NoteText(Language.Webinterface_SendRules);
         ImGui.Spacing();
 
         if (!Mutable.WebinterfaceEnabled)
@@ -78,10 +83,9 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
                 {
                     Task.Run(() =>
                     {
-                        var ok = Plugin.ServerCore.Start();
+                        var ok = Plugin.ServerCore.Start() && Plugin.ServerCore.Run();
                         if (ok)
                         {
-                            Plugin.ServerCore.Run();
                             WrapperUtil.AddNotification(Language.Webinterface_Start_Success, NotificationType.Success);
                         }
                         else
@@ -118,14 +122,21 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
                 ImGui.TextUnformatted(isActive ? FontAwesomeIcon.Check.ToIconString() : FontAwesomeIcon.Times.ToIconString());
             }
 
-            Uri? uri;
-            try {
-                uri = new Uri($"http://{System.Net.Dns.GetHostName()}:{Mutable.WebinterfacePort}/");
-            }
-            catch(Exception)
+            // The host name lookup is a system call: done once per port, not every frame.
+            if (!UriResolved || UriPort != Mutable.WebinterfacePort)
             {
-                uri = null;
+                UriPort = Mutable.WebinterfacePort;
+                UriResolved = true;
+                try {
+                    CachedUri = new Uri($"http://{System.Net.Dns.GetHostName()}:{UriPort}/");
+                }
+                catch(Exception)
+                {
+                    CachedUri = null;
+                }
             }
+
+            var uri = CachedUri;
 
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(Language.Webinterface_Controls_Url);

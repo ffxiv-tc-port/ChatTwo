@@ -1275,6 +1275,60 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Stop showing "{0}" in this tab.
+        /// </summary>
+        internal static string Context_ChannelDisable {
+            get {
+                return ResourceManager.GetString("Context_ChannelDisable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to "{0}" will no longer be shown in this tab. To bring it back: Settings > Tabs > Channels..
+        /// </summary>
+        internal static string Context_ChannelDisabledNotice {
+            get {
+                return ResourceManager.GetString("Context_ChannelDisabledNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages shown in this tab.
+        /// </summary>
+        internal static string Context_ChannelMenu {
+            get {
+                return ResourceManager.GetString("Context_ChannelMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GM messages are always shown, regardless of a tab's channel settings..
+        /// </summary>
+        internal static string Context_ChannelAlwaysShown {
+            get {
+                return ResourceManager.GetString("Context_ChannelAlwaysShown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ExtraChat linkshells are configured under Settings > Tabs > ExtraChat channels..
+        /// </summary>
+        internal static string Context_ChannelExtraChat {
+            get {
+                return ResourceManager.GetString("Context_ChannelExtraChat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to "{0}" is already not shown in this tab..
+        /// </summary>
+        internal static string Context_ChannelAlreadyHidden {
+            get {
+                return ResourceManager.GetString("Context_ChannelAlreadyHidden", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Integrations.
         /// </summary>
         internal static string Context_Integrations {
@@ -2905,6 +2959,24 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Take over the game&apos;s chat keybinds (open chat, reply, channel shortcuts) and focus the ChatTwo input instead..
+        /// </summary>
+        internal static string Options_InterceptKeybinds_Description {
+            get {
+                return ResourceManager.GetString("Options_InterceptKeybinds_Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Intercept game chat keybinds.
+        /// </summary>
+        internal static string Options_InterceptKeybinds_Name {
+            get {
+                return ResourceManager.GetString("Options_InterceptKeybinds_Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Keeps the input focus, even if you enter battle or do other actions..
         /// </summary>
         internal static string Options_KeepInputFocus_Description {
@@ -3256,7 +3328,25 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Replaces words with their emote version, currently supports BetterTTV..
+        ///   Looks up a localized string similar to This option currently has no effect: ticked or not, Chat 2 does not print the changelog to chat after an update. The changelog of the installed version (if any) is shown below..
+        /// </summary>
+        internal static string Options_PrintChangelog_NoEffect {
+            get {
+                return ResourceManager.GetString("Options_PrintChangelog_NoEffect", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (No effect).
+        /// </summary>
+        internal static string Options_PrintChangelog_NoEffectTag {
+            get {
+                return ResourceManager.GetString("Options_PrintChangelog_NoEffectTag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Replaces words with their emote version, using the emote list bundled with the plugin (BetterTTV emotes). The first time an emote is shown, its image is downloaded from BetterTTV's image server..
         /// </summary>
         internal static string Options_ShowEmotes_Desc {
             get {
@@ -3351,6 +3441,24 @@ namespace ChatTwo.Resources {
         internal static string Options_SortAutoTranslate_Description {
             get {
                 return ResourceManager.GetString("Options_SortAutoTranslate_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When enabled, whenever drawing the chat window takes longer than 8 ms in a frame....
+        /// </summary>
+        internal static string Options_SlowFrameDiagnostics_Description {
+            get {
+                return ResourceManager.GetString("Options_SlowFrameDiagnostics_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Log slow-frame diagnostics.
+        /// </summary>
+        internal static string Options_SlowFrameDiagnostics_Name {
+            get {
+                return ResourceManager.GetString("Options_SlowFrameDiagnostics_Name", resourceCulture);
             }
         }
         
@@ -3517,6 +3625,24 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Lock input channel.
+        /// </summary>
+        internal static string Options_Tabs_LockChannel {
+            get {
+                return ResourceManager.GetString("Options_Tabs_LockChannel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checked: this tab always sends to the channel above....
+        /// </summary>
+        internal static string Options_Tabs_LockChannel_Help {
+            get {
+                return ResourceManager.GetString("Options_Tabs_LockChannel_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Move down.
         /// </summary>
         internal static string Options_Tabs_MoveDown {
@@ -3569,7 +3695,16 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Options_Tabs_NoInputChannel", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to &lt;No worlds available&gt;.
+        /// </summary>
+        internal static string Options_Tabs_NoWorldsAvailable {
+            get {
+                return ResourceManager.GetString("Options_Tabs_NoWorldsAvailable", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Opacity.
         /// </summary>
@@ -4093,6 +4228,15 @@ namespace ChatTwo.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The web interface password was empty, so a new one was generated and old logins were signed out..
+        /// </summary>
+        internal static string Webinterface_EmptyPasswordRegenerated {
+            get {
+                return ResourceManager.GetString("Webinterface_EmptyPasswordRegenerated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Reset your password and invalidate all session tokens..
         /// </summary>
         internal static string Webinterface_PasswordReset_Tooltip {
@@ -4143,6 +4287,1293 @@ namespace ChatTwo.Resources {
         internal static string Webinterface_UsageNotice {
             get {
                 return ResourceManager.GetString("Webinterface_UsageNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show messages from all characters.
+        /// </summary>
+        internal static string Options_CrossCharacterMessages_Name {
+            get {
+                return ResourceManager.GetString("Options_CrossCharacterMessages_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off (default): each character only sees its own messages, and every tab is cleared when you log out. On: tabs keep every character's messages, including tells that were sent to your other characters, and are not cleared on logout. The 10,000 message load limit is then shared between all characters instead of applying to each one separately..
+        /// </summary>
+        internal static string Options_CrossCharacterMessages_Description {
+            get {
+                return ResourceManager.GetString("Options_CrossCharacterMessages_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Never save messages containing.
+        /// </summary>
+        internal static string Options_MessageFilters_Database_Name {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Database_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages matching any active rule here are never written to the message database. This is global and applies to every tab. It cannot be undone: a message that was never saved is gone, so it will not come back the next time tabs are populated, even with "Include previous sessions when populating tabs" enabled. Like the two options above, this only decides what gets stored - a matching message still shows up in your tabs for the rest of this session. Rules only apply to messages received from now on..
+        /// </summary>
+        internal static string Options_MessageFilters_Database_Description {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Database_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hide messages containing.
+        /// </summary>
+        internal static string Options_MessageFilters_Tab_Name {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Tab_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Messages matching any active rule are hidden from this tab only. Other tabs and the message database are not affected, so nothing is lost: delete a rule and save, and the messages come back. This applies to tell tabs too..
+        /// </summary>
+        internal static string Options_MessageFilters_Tab_Description {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Tab_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add rule.
+        /// </summary>
+        internal static string Options_MessageFilters_Add {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete this rule.
+        /// </summary>
+        internal static string Options_MessageFilters_Delete {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Whether this rule is active. Untick to keep it around without it doing anything..
+        /// </summary>
+        internal static string Options_MessageFilters_Enabled {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Enabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Text to look for.
+        /// </summary>
+        internal static string Options_MessageFilters_Hint {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Regex.
+        /// </summary>
+        internal static string Options_MessageFilters_Regex {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Regex", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This pattern does not compile, so the rule does nothing: {0}.
+        /// </summary>
+        internal static string Options_MessageFilters_Invalid {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Invalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This pattern uses lookaround or a backreference, so it runs on the backtracking engine with a 100 ms limit per message instead of being linear by construction. Patterns that hit the limit are ignored for that message and logged once..
+        /// </summary>
+        internal static string Options_MessageFilters_Backtracking {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Backtracking", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rules are matched against the whole line, sender included. The separator the game puts between a name and the message is part of it, so a rule can be anchored to one speaker with ^ rather than matching that name wherever it appears..
+        /// </summary>
+        internal static string Options_MessageFilters_MatchTarget {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_MatchTarget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A line that just arrived reads like this to a rule: {0}.
+        /// </summary>
+        internal static string Options_MessageFilters_Sample {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Sample", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No message with a sender has arrived yet, so there is no sample to show..
+        /// </summary>
+        internal static string Options_MessageFilters_SampleNone {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_SampleNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no undo. A message discarded on arrival was never written anywhere, so deleting the rule afterwards cannot bring it back - only messages that were already in the database will reappear. If you are not sure a rule is right, try it in a tab's own list first..
+        /// </summary>
+        internal static string Options_MessageFilters_Database_Warning {
+            get {
+                return ResourceManager.GetString("Options_MessageFilters_Database_Warning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chat History.
+        /// </summary>
+        internal static string DbViewer_Title {
+            get {
+                return ResourceManager.GetString("DbViewer_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browse and search your chat history..
+        /// </summary>
+        internal static string DbViewer_Command_Help {
+            get {
+                return ResourceManager.GetString("DbViewer_Command_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browse chat history.
+        /// </summary>
+        internal static string DbViewer_Open {
+            get {
+                return ResourceManager.GetString("DbViewer_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens the chat history window: search every stored message by date, channel, sender or text, and see what was said around a message. Also available as /chat2Viewer..
+        /// </summary>
+        internal static string DbViewer_Open_Tooltip {
+            get {
+                return ResourceManager.GetString("DbViewer_Open_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browse this tab's chat history (uses this tab's channels).
+        /// </summary>
+        internal static string DbViewer_OpenTab_Tooltip {
+            get {
+                return ResourceManager.GetString("DbViewer_OpenTab_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today.
+        /// </summary>
+        internal static string DbViewer_Quick_Today {
+            get {
+                return ResourceManager.GetString("DbViewer_Quick_Today", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 7 days.
+        /// </summary>
+        internal static string DbViewer_Quick_7Days {
+            get {
+                return ResourceManager.GetString("DbViewer_Quick_7Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 30 days.
+        /// </summary>
+        internal static string DbViewer_Quick_30Days {
+            get {
+                return ResourceManager.GetString("DbViewer_Quick_30Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All.
+        /// </summary>
+        internal static string DbViewer_Quick_All {
+            get {
+                return ResourceManager.GetString("DbViewer_Quick_All", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Channels.
+        /// </summary>
+        internal static string DbViewer_Channels_Button {
+            get {
+                return ResourceManager.GetString("DbViewer_Channels_Button", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select all.
+        /// </summary>
+        internal static string DbViewer_Channels_SelectAll {
+            get {
+                return ResourceManager.GetString("DbViewer_Channels_SelectAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unselect all.
+        /// </summary>
+        internal static string DbViewer_Channels_UnselectAll {
+            get {
+                return ResourceManager.GetString("DbViewer_Channels_UnselectAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export:.
+        /// </summary>
+        internal static string DbViewer_Export_Label {
+            get {
+                return ResourceManager.GetString("DbViewer_Export_Label", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search sender or text in the whole date range.
+        /// </summary>
+        internal static string DbViewer_Search_Hint {
+            get {
+                return ResourceManager.GetString("DbViewer_Search_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searches every message in the chosen dates and channels, not just the page shown. Letter case and the two middle dot spellings are ignored. Searching a long range can take a few seconds..
+        /// </summary>
+        internal static string DbViewer_Search_Tooltip {
+            get {
+                return ResourceManager.GetString("DbViewer_Search_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run the query again (includes messages that arrived since).
+        /// </summary>
+        internal static string DbViewer_Refresh_Tooltip {
+            get {
+                return ResourceManager.GetString("DbViewer_Refresh_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Newest first (click for oldest first).
+        /// </summary>
+        internal static string DbViewer_Sort_NewestFirst {
+            get {
+                return ResourceManager.GetString("DbViewer_Sort_NewestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Oldest first (click for newest first).
+        /// </summary>
+        internal static string DbViewer_Sort_OldestFirst {
+            get {
+                return ResourceManager.GetString("DbViewer_Sort_OldestFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Page {0} / {1} - {2} messages.
+        /// </summary>
+        internal static string DbViewer_Status_Page {
+            get {
+                return ResourceManager.GetString("DbViewer_Status_Page", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Page ? / ? - ? messages.
+        /// </summary>
+        internal static string DbViewer_Status_PageUnknown {
+            get {
+                return ResourceManager.GetString("DbViewer_Status_PageUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More than {0} matches: only the newest {0} are listed. Narrow the dates, channels or search text..
+        /// </summary>
+        internal static string DbViewer_Status_Truncated {
+            get {
+                return ResourceManager.GetString("DbViewer_Status_Truncated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searching... {0}s.
+        /// </summary>
+        internal static string DbViewer_Status_Searching {
+            get {
+                return ResourceManager.GetString("DbViewer_Status_Searching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Query failed (see the Dalamud log for details).
+        /// </summary>
+        internal static string DbViewer_Status_Error {
+            get {
+                return ResourceManager.GetString("DbViewer_Status_Error", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Results.
+        /// </summary>
+        internal static string DbViewer_Tab_Results {
+            get {
+                return ResourceManager.GetString("DbViewer_Tab_Results", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Context.
+        /// </summary>
+        internal static string DbViewer_Tab_Context {
+            get {
+                return ResourceManager.GetString("DbViewer_Tab_Context", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Click: show the messages around this one. Right-click: copy..
+        /// </summary>
+        internal static string DbViewer_Row_Tooltip {
+            get {
+                return ResourceManager.GetString("DbViewer_Row_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show surrounding messages.
+        /// </summary>
+        internal static string DbViewer_Context_Show {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_Show", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy with time and channel.
+        /// </summary>
+        internal static string DbViewer_Copy_Line {
+            get {
+                return ResourceManager.GetString("DbViewer_Copy_Line", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Click a message under Results to see what was said around it..
+        /// </summary>
+        internal static string DbViewer_Context_Empty {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load {0} older.
+        /// </summary>
+        internal static string DbViewer_Context_Older {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_Older", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Load {0} newer.
+        /// </summary>
+        internal static string DbViewer_Context_Newer {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_Newer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No older messages.
+        /// </summary>
+        internal static string DbViewer_Context_NoOlder {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_NoOlder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No newer messages.
+        /// </summary>
+        internal static string DbViewer_Context_NoNewer {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_NoNewer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All channels.
+        /// </summary>
+        internal static string DbViewer_Context_AllChannels {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_AllChannels", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off: only the channels chosen above. On: every channel of the same character..
+        /// </summary>
+        internal static string DbViewer_Context_AllChannels_Tooltip {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_AllChannels_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to the message.
+        /// </summary>
+        internal static string DbViewer_Context_Anchor {
+            get {
+                return ResourceManager.GetString("DbViewer_Context_Anchor", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-PC link.
+        /// </summary>
+        internal static string Link_Tab {
+            get {
+                return ResourceManager.GetString("Link_Tab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to See the other computer's chat in a tab here, and ask it to send chat for you. Both computers must be on the same home network and both need this version of Chat 2..
+        /// </summary>
+        internal static string Link_Intro {
+            get {
+                return ResourceManager.GetString("Link_Intro", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on the two-PC link.
+        /// </summary>
+        internal static string Link_Enable_Name {
+            get {
+                return ResourceManager.GetString("Link_Enable_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This computer.
+        /// </summary>
+        internal static string Link_Role_Name {
+            get {
+                return ResourceManager.GetString("Link_Role_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waits for the other computer (host).
+        /// </summary>
+        internal static string Link_Role_Host {
+            get {
+                return ResourceManager.GetString("Link_Role_Host", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connects to the other computer.
+        /// </summary>
+        internal static string Link_Role_Client {
+            get {
+                return ResourceManager.GetString("Link_Role_Client", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Either computer can be the host. Pick the one whose firewall already lets the game accept connections from the home network; the other one connects to it..
+        /// </summary>
+        internal static string Link_Role_Help {
+            get {
+                return ResourceManager.GetString("Link_Role_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Host address.
+        /// </summary>
+        internal static string Link_Address_Name {
+            get {
+                return ResourceManager.GetString("Link_Address_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The host's home-network IPv4 address, for example 192.168.1.10. The host shows its own address on this page..
+        /// </summary>
+        internal static string Link_Address_Help {
+            get {
+                return ResourceManager.GetString("Link_Address_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Port.
+        /// </summary>
+        internal static string Link_Port_Name {
+            get {
+                return ResourceManager.GetString("Link_Port_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Both computers must use the same port..
+        /// </summary>
+        internal static string Link_Port_Help {
+            get {
+                return ResourceManager.GetString("Link_Port_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send this computer's chat to the other one.
+        /// </summary>
+        internal static string Link_Share_Name {
+            get {
+                return ResourceManager.GetString("Link_Share_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Battle and gathering/crafting messages are not sent, and neither is anything the global text rules remove..
+        /// </summary>
+        internal static string Link_Share_Help {
+            get {
+                return ResourceManager.GetString("Link_Share_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow the other computer to send chat from this one.
+        /// </summary>
+        internal static string Link_AllowSend_Name {
+            get {
+                return ResourceManager.GetString("Link_AllowSend_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only chat text to: say, shout, yell, party, alliance, free company, linkshells, cross-world linkshells, novice network, tells and echo. Every other command is refused..
+        /// </summary>
+        internal static string Link_AllowSend_Help {
+            get {
+                return ResourceManager.GetString("Link_AllowSend_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The options above take effect when you press Save..
+        /// </summary>
+        internal static string Link_SaveFirst {
+            get {
+                return ResourceManager.GetString("Link_SaveFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This computer's home-network address: {0}.
+        /// </summary>
+        internal static string Link_LocalAddresses {
+            get {
+                return ResourceManager.GetString("Link_LocalAddresses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pair with the host.
+        /// </summary>
+        internal static string Link_Pair_Button {
+            get {
+                return ResourceManager.GetString("Link_Pair_Button", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Both screens show the same 6-digit code. Check that they match, then press Allow on the host within 2 minutes..
+        /// </summary>
+        internal static string Link_Pair_Help {
+            get {
+                return ResourceManager.GetString("Link_Pair_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To pair, press "Pair with the host" on the other computer, then allow it here..
+        /// </summary>
+        internal static string Link_Pair_HostHelp {
+            get {
+                return ResourceManager.GetString("Link_Pair_HostHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pairing code: {0} (press Allow on the host).
+        /// </summary>
+        internal static string Link_Pair_Code {
+            get {
+                return ResourceManager.GetString("Link_Pair_Code", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} asks to pair. Code: {1} ({2} s left).
+        /// </summary>
+        internal static string Link_Pair_Request {
+            get {
+                return ResourceManager.GetString("Link_Pair_Request", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow.
+        /// </summary>
+        internal static string Link_Pair_Allow {
+            get {
+                return ResourceManager.GetString("Link_Pair_Allow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deny.
+        /// </summary>
+        internal static string Link_Pair_Deny {
+            get {
+                return ResourceManager.GetString("Link_Pair_Deny", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Forget pairing.
+        /// </summary>
+        internal static string Link_Revoke {
+            get {
+                return ResourceManager.GetString("Link_Revoke", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hold Ctrl+Shift and click. Deletes the key on this computer and disconnects; pair again to reconnect..
+        /// </summary>
+        internal static string Link_Revoke_Help {
+            get {
+                return ResourceManager.GetString("Link_Revoke_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add a tab for the other computer.
+        /// </summary>
+        internal static string Link_AddTab {
+            get {
+                return ResourceManager.GetString("Link_AddTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The new tab appears after you press Save..
+        /// </summary>
+        internal static string Link_AddTab_Help {
+            get {
+                return ResourceManager.GetString("Link_AddTab_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC.
+        /// </summary>
+        internal static string Link_TabName {
+            get {
+                return ResourceManager.GetString("Link_TabName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Paired with the other computer. Added the tab "{0}", which shows its chat..
+        /// </summary>
+        internal static string Link_AutoTabNotice {
+            get {
+                return ResourceManager.GetString("Link_AutoTabNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Channel the other computer sends to.
+        /// </summary>
+        internal static string Link_Picker_Tooltip {
+            get {
+                return ResourceManager.GetString("Link_Picker_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tell: reply to the last one.
+        /// </summary>
+        internal static string Link_Channel_Reply {
+            get {
+                return ResourceManager.GetString("Link_Channel_Reply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tell: {0}.
+        /// </summary>
+        internal static string Link_Channel_TellTo {
+            get {
+                return ResourceManager.GetString("Link_Channel_TellTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: link off.
+        /// </summary>
+        internal static string Link_State_Off {
+            get {
+                return ResourceManager.GetString("Link_State_Off", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn it on in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_State_Off_Tip {
+            get {
+                return ResourceManager.GetString("Link_State_Off_Tip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: not paired.
+        /// </summary>
+        internal static string Link_State_NotPaired {
+            get {
+                return ResourceManager.GetString("Link_State_NotPaired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pair the two computers in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_State_NotPaired_Tip {
+            get {
+                return ResourceManager.GetString("Link_State_NotPaired_Tip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: waiting for it to connect.
+        /// </summary>
+        internal static string Link_State_Waiting {
+            get {
+                return ResourceManager.GetString("Link_State_Waiting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: not connected.
+        /// </summary>
+        internal static string Link_State_Disconnected {
+            get {
+                return ResourceManager.GetString("Link_State_Disconnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: cannot connect.
+        /// </summary>
+        internal static string Link_State_Rejected {
+            get {
+                return ResourceManager.GetString("Link_State_Rejected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: connected.
+        /// </summary>
+        internal static string Link_State_Connected {
+            get {
+                return ResourceManager.GetString("Link_State_Connected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other PC: connected, not sharing its chat.
+        /// </summary>
+        internal static string Link_State_NoShare {
+            get {
+                return ResourceManager.GetString("Link_State_NoShare", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on "Send this computer's chat to the other one" on the other computer..
+        /// </summary>
+        internal static string Link_State_NoShare_Tip {
+            get {
+                return ResourceManager.GetString("Link_State_NoShare_Tip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send to: {0}.
+        /// </summary>
+        internal static string Link_State_SendTo {
+            get {
+                return ResourceManager.GetString("Link_State_SendTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to (pick a channel).
+        /// </summary>
+        internal static string Link_State_NoChannel {
+            get {
+                return ResourceManager.GetString("Link_State_NoChannel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next try in {0} s..
+        /// </summary>
+        internal static string Link_NextRetry {
+            get {
+                return ResourceManager.GetString("Link_NextRetry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The two computers have different versions of Chat 2 (link version: other {0}, this {1}). Update both..
+        /// </summary>
+        internal static string Link_Why_Version {
+            get {
+                return ResourceManager.GetString("Link_Why_Version", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other computer does not recognise this pairing (it may have been forgotten). Pair again..
+        /// </summary>
+        internal static string Link_Why_UnknownKey {
+            get {
+                return ResourceManager.GetString("Link_Why_UnknownKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pairing keys do not match. Pair again..
+        /// </summary>
+        internal static string Link_Why_BadProof {
+            get {
+                return ResourceManager.GetString("Link_Why_BadProof", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only home-network addresses are allowed (10.x, 172.16-31.x, 192.168.x)..
+        /// </summary>
+        internal static string Link_Why_NotPrivate {
+            get {
+                return ResourceManager.GetString("Link_Why_NotPrivate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The host did not allow the pairing, or 2 minutes passed..
+        /// </summary>
+        internal static string Link_Why_PairDenied {
+            get {
+                return ResourceManager.GetString("Link_Why_PairDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The host is already handling another pairing request..
+        /// </summary>
+        internal static string Link_Why_Busy {
+            get {
+                return ResourceManager.GetString("Link_Why_Busy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No answer from {0}. Check the address and port, and that the host has the link turned on..
+        /// </summary>
+        internal static string Link_Why_NoResponse {
+            get {
+                return ResourceManager.GetString("Link_Why_NoResponse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That port is already used by another program..
+        /// </summary>
+        internal static string Link_Why_PortInUse {
+            get {
+                return ResourceManager.GetString("Link_Why_PortInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the host's IPv4 address, for example 192.168.1.10..
+        /// </summary>
+        internal static string Link_Why_BadAddress {
+            get {
+                return ResourceManager.GetString("Link_Why_BadAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection ended ({0})..
+        /// </summary>
+        internal static string Link_Why_Other {
+            get {
+                return ResourceManager.GetString("Link_Why_Other", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Asked the other computer to send it..
+        /// </summary>
+        internal static string Link_Send_Requested {
+            get {
+                return ResourceManager.GetString("Link_Send_Requested", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other computer sent it..
+        /// </summary>
+        internal static string Link_Send_Sent {
+            get {
+                return ResourceManager.GetString("Link_Send_Sent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not sent: {0}.
+        /// </summary>
+        internal static string Link_Send_Refused {
+            get {
+                return ResourceManager.GetString("Link_Send_Refused", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not sent: not connected to the other computer..
+        /// </summary>
+        internal static string Link_Send_NotConnected {
+            get {
+                return ResourceManager.GetString("Link_Send_NotConnected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The other computer does not allow sending chat for this one..
+        /// </summary>
+        internal static string Link_Send_PeerOff {
+            get {
+                return ResourceManager.GetString("Link_Send_PeerOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to that channel is not allowed.
+        /// </summary>
+        internal static string Link_SendWhy_Channel {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Channel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to there is nothing to send.
+        /// </summary>
+        internal static string Link_SendWhy_Empty {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the text contains control characters.
+        /// </summary>
+        internal static string Link_SendWhy_Control {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Control", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to /li is never sent.
+        /// </summary>
+        internal static string Link_SendWhy_Li {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Li", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to only chat can be sent, not commands.
+        /// </summary>
+        internal static string Link_SendWhy_Command {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Command", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the message is too long.
+        /// </summary>
+        internal static string Link_SendWhy_TooLong {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_TooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to no tell target (pick one, or type /t Name@World text).
+        /// </summary>
+        internal static string Link_SendWhy_NoTarget {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_NoTarget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to too many messages are waiting; try again shortly.
+        /// </summary>
+        internal static string Link_SendWhy_Busy {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Busy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the other computer does not allow it.
+        /// </summary>
+        internal static string Link_SendWhy_Off {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Off", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the other computer's character is not logged in.
+        /// </summary>
+        internal static string Link_SendWhy_NotReady {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_NotReady", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to the game did not accept it.
+        /// </summary>
+        internal static string Link_SendWhy_Failed {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to pick a channel first.
+        /// </summary>
+        internal static string Link_SendWhy_NoChannel {
+            get {
+                return ResourceManager.GetString("Link_SendWhy_NoChannel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Source: the other computer.
+        /// </summary>
+        internal static string Options_Tabs_FromOtherComputer {
+            get {
+                return ResourceManager.GetString("Options_Tabs_FromOtherComputer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This tab shows only chat that the other computer sends over the two-PC link, never this computer's. Typing in it asks the other computer to send..
+        /// </summary>
+        internal static string Options_Tabs_FromOtherComputer_Help {
+            get {
+                return ResourceManager.GetString("Options_Tabs_FromOtherComputer_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] The other computer asks to pair (code {0}). Allow it in Settings, Two-PC link, within 2 minutes..
+        /// </summary>
+        internal static string Link_Pair_Notice {
+            get {
+                return ResourceManager.GetString("Link_Pair_Notice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wait for the other computer on.
+        /// </summary>
+        internal static string Link_Bind_Name {
+            get {
+                return ResourceManager.GetString("Link_Bind_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All home-network addresses (default).
+        /// </summary>
+        internal static string Link_Bind_Any {
+            get {
+                return ResourceManager.GetString("Link_Bind_Any", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} (not found on this computer right now).
+        /// </summary>
+        internal static string Link_Bind_Missing {
+            get {
+                return ResourceManager.GetString("Link_Bind_Missing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pick one of this computer's addresses to accept the other computer only through that network card. If the address changes (another network card, a new address from the router), the link stops waiting until you pick again. Takes effect after saving..
+        /// </summary>
+        internal static string Link_Bind_Help {
+            get {
+                return ResourceManager.GetString("Link_Bind_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The chosen address to wait on is not a home-network address of this computer. Pick another one in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_Why_BadBind {
+            get {
+                return ResourceManager.GetString("Link_Why_BadBind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] The saved two-PC link pairing key cannot be read on this Windows account (it may have been copied from another computer or account). Pair the two computers again..
+        /// </summary>
+        internal static string Link_Key_Unreadable {
+            get {
+                return ResourceManager.GetString("Link_Key_Unreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Could not move the two-PC link pairing key out of the settings file ({0}). It stays there for now and the move is tried again next time..
+        /// </summary>
+        internal static string Link_Key_MigrateFailed {
+            get {
+                return ResourceManager.GetString("Link_Key_MigrateFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Could not save the two-PC link pairing key ({0}). The link works until the game closes; after that, pair again..
+        /// </summary>
+        internal static string Link_Key_SaveFailed {
+            get {
+                return ResourceManager.GetString("Link_Key_SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Could not delete the two-PC link pairing key file ({0}). The old pairing may come back next time; forget the pairing again in Settings, Two-PC link..
+        /// </summary>
+        internal static string Link_Key_DeleteFailed {
+            get {
+                return ResourceManager.GetString("Link_Key_DeleteFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pairing data the other computer revealed did not match what it promised first (someone may be in between). Pairing stopped; try again..
+        /// </summary>
+        internal static string Link_Why_PairCommit {
+            get {
+                return ResourceManager.GetString("Link_Why_PairCommit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Chat 2] Two-PC link: {0}.
+        /// </summary>
+        internal static string Link_Problem_Notice {
+            get {
+                return ResourceManager.GetString("Link_Problem_Notice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not sent ({0}). The web interface only sends chat and channel commands (/s, /p, /t Name@World text and the like); other commands, including /li, are never sent..
+        /// </summary>
+        internal static string Webinterface_SendRefused {
+            get {
+                return ResourceManager.GetString("Webinterface_SendRefused", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From the web interface you can send chat and channel commands only (the same list as the two-PC link); other slash commands, including /li, are refused..
+        /// </summary>
+        internal static string Webinterface_SendRules {
+            get {
+                return ResourceManager.GetString("Webinterface_SendRules", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show all descriptions.
+        /// </summary>
+        internal static string Options_ShowAllDescriptions {
+            get {
+                return ResourceManager.GetString("Options_ShowAllDescriptions", resourceCulture);
             }
         }
     }

@@ -22,20 +22,9 @@ public static class EmoteCache
         "DogLookingSussyAndCold", "DICKS"
     ];
 
-    private const string BetterTTV = "https://api.betterttv.net/3";
-    private const string GlobalEmotes = $"{BetterTTV}/cached/emotes/global";
-    private const string Top100Emotes = "{0}/emotes/shared/top?before={1}&limit=100";
+    // Only the bundled SharedEmoteList.json is used: no emote list is fetched from api.betterttv.net.
+    // Images still come from the CDN below, and only while the user has emotes turned on.
     private const string EmotePath = "https://cdn.betterttv.net/emote/{0}/3x";
-
-    [Serializable]
-    private struct Top100()
-    {
-        [JsonPropertyName("emote")]
-        public Emote Emote { get; set; }
-
-        [JsonPropertyName("id")]
-        public string Id { get; set; } = string.Empty;
-    }
 
     [Serializable]
     public struct Emote()
@@ -65,40 +54,29 @@ public static class EmoteCache
 
     public static string[] SortedCodeArray = [];
 
-    public static async void LoadData()
+    public static async Task LoadData()
     {
         if (State is not LoadingState.Unloaded)
             return;
 
         State = LoadingState.Loading;
+
         try
         {
-            var global = await ServerCore.HttpClient.GetAsync(GlobalEmotes);
-            var globalList = await global.Content.ReadAsStringAsync();
-
-            foreach (var emote in JsonSerializer.Deserialize<Emote[]>(globalList)!)
+            var jsonString = await File.ReadAllTextAsync(Path.Combine(Plugin.Interface.AssemblyLocation.Directory!.FullName, "SharedEmoteList.json"));
+            foreach (var emote in JsonSerializer.Deserialize<Emote[]>(jsonString)!)
                 if (!NotWorking.Contains(emote.Code))
                     Cache.TryAdd(emote.Code, emote);
 
-            var lastId = string.Empty;
-            for (var i = 0; i < 15; i++)
-            {
-                var top = await ServerCore.HttpClient.GetAsync(Top100Emotes.Format(BetterTTV, lastId));
-                var topList = await top.Content.ReadAsStringAsync();
-
-                var jsonList = JsonSerializer.Deserialize<List<Top100>>(topList)!;
-                foreach (var emote in jsonList)
-                    if (!NotWorking.Contains(emote.Emote.Code))
-                        Cache.TryAdd(emote.Emote.Code, emote.Emote);
-
-                lastId = jsonList.Last().Id;
-            }
-
             SortedCodeArray = Cache.Keys.Order().ToArray();
+            Plugin.Log.Information($"BetterTTV emote cache ready: {SortedCodeArray.Length} emotes (bundled SharedEmoteList.json only)");
             State = LoadingState.Done;
         }
         catch (Exception ex)
         {
+            // Back to Unloaded so the next LoadData (settings save) tries again instead of staying stuck.
+            Cache.Clear();
+            State = LoadingState.Unloaded;
             Plugin.Log.Error(ex, "BetterTTV cache wasn't initialized");
         }
     }
@@ -112,6 +90,19 @@ public static class EmoteCache
     public static bool Exists(string code)
     {
         return State is LoadingState.Done && SortedCodeArray.Contains(code);
+    }
+
+    // Same answer as Exists(code.ToString()) (ordinal, like string[].Contains), without making the string.
+    public static bool Exists(System.Text.StringBuilder code)
+    {
+        if (State is not LoadingState.Done)
+            return false;
+
+        foreach (var known in SortedCodeArray)
+            if (known.Length == code.Length && code.Equals(known.AsSpan()))
+                return true;
+
+        return false;
     }
 
     public static EmoteBase? GetEmote(string code)
@@ -160,23 +151,41 @@ public static class EmoteCache
             ImGui.Image(Texture!.Handle, size);
         }
 
+        private static string CachedFilePath(Emote emote)
+            => Path.Join(Plugin.Interface.ConfigDirectory.FullName, "EmoteCacheV1", $"{emote.Id}.{emote.ImageType}");
+
+        // A file that did not decode is dropped, so the next session downloads it again.
+        protected static void ForgetCachedFile(Emote emote)
+        {
+            try
+            {
+                File.Delete(CachedFilePath(emote));
+            }
+            catch (Exception)
+            {
+                // Best effort: the emote just stays broken, as before.
+            }
+        }
+
         public async Task<byte[]> LoadAsync(Emote emote)
         {
-            var dir = Path.Join(Plugin.Interface.ConfigDirectory.FullName, "EmoteCacheV1");
-            Directory.CreateDirectory(dir);
-
-            var filePath = Path.Join(dir, $"{emote.Id}.{emote.ImageType}");
+            var filePath = CachedFilePath(emote);
+            Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
             if (File.Exists(filePath))
             {
                 RawData = await File.ReadAllBytesAsync(filePath);
             }
             else
             {
-                var content = await ServerCore.HttpClient.GetAsync(EmotePath.Format(emote.Id));
+                // Only a complete, successful download is cached: an error page or a cut-off file would
+                // otherwise be read back from disk forever. Throwing leaves Failed handling to the caller.
+                using var content = await ServerCore.HttpClient.GetAsync(EmotePath.Format(emote.Id));
+                content.EnsureSuccessStatusCode();
                 RawData = await content.Content.ReadAsByteArrayAsync();
 
-                await using var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.Read);
-                stream.Write(RawData, 0, RawData.Length);
+                var partPath = filePath + ".part";
+                await File.WriteAllBytesAsync(partPath, RawData);
+                File.Move(partPath, filePath, true);
             }
 
             return RawData;
@@ -207,6 +216,7 @@ public static class EmoteCache
             catch (Exception ex)
             {
                 Failed = true;
+                ForgetCachedFile(emote);
                 Plugin.Log.Error(ex, $"Unable to load {emote.Code} with id {emote.Id}");
             }
         }
@@ -297,6 +307,7 @@ public static class EmoteCache
             catch (Exception ex)
             {
                 Failed = true;
+                ForgetCachedFile(emote);
                 Plugin.Log.Error(ex, $"Unable to load {emote.Code} with id {emote.Id}");
             }
         }

@@ -1,6 +1,10 @@
 ﻿using System.Collections.Concurrent;
 using System.Web;
+using ChatTwo.Code;
 using ChatTwo.Http.MessageProtocol;
+using ChatTwo.Link;
+using ChatTwo.Resources;
+using ChatTwo.Ui.Handler;
 using ChatTwo.Util;
 using Lumina.Data.Files;
 using Newtonsoft.Json;
@@ -62,10 +66,11 @@ public class RouteController
 
     private async Task AuthRoute(HttpContextBase ctx)
     {
-        if (Plugin.Config.AuthStore.Count > 0)
+        var authStore = Plugin.Config.AuthStore;
+        if (authStore.Count > 0)
         {
             var cookies = WebserverUtil.GetCookieData(ctx.Request.Headers.Get("Cookie") ?? "");
-            if (cookies.TryGetValue("ChatTwo-token", out var value) && Plugin.Config.AuthStore.Contains(value))
+            if (cookies.TryGetValue("ChatTwo-token", out var value) && authStore.Contains(value))
             {
                 await Redirect(ctx, "/chat");
                 return;
@@ -95,7 +100,7 @@ public class RouteController
 
     private async Task GetLodestoneFont(HttpContextBase ctx)
     {
-        var data = HostContext.Core.Plugin.FontManager.GameSymFont;
+        var data = await HostContext.Core.Plugin.FontManager.GetGameSymFontAsync();
         await ctx.Response.Send(data);
     }
 
@@ -151,11 +156,11 @@ public class RouteController
         RateLimit[ctx.Request.Source.IpAddress] = currentTick + 10_000;
 
         var authcode = HttpUtility.ParseQueryString(ctx.Request.DataAsString ?? "").Get("authcode");
-        if (authcode == null || authcode != Plugin.Config.WebinterfacePassword)
+        if (!WebinterfaceUtil.VerifyAuthCode(authcode, Plugin.Config.WebinterfacePassword))
             return await Redirect(ctx, "/", ("message", "Authentication failed"));
 
         var token = WebinterfaceUtil.GenerateSimpleToken();
-        Plugin.Config.AuthStore.Add(token);
+        Plugin.Config.AddAuthToken(token);
 
         ctx.Response.Headers.Add("Set-Cookie", $"ChatTwo-token={token}");
         return await Redirect(ctx, "/chat");
@@ -168,20 +173,57 @@ public class RouteController
         await ctx.Response.Send(ChatBoxTemplate);
     }
 
+    // No body, or the literal null, reads as the type's defaults, which every caller refuses with a 400.
+    private T ReadBody<T>(HttpContextBase ctx) where T : class, new()
+        => JsonConvert.DeserializeObject<T>(ctx.Request.DataAsString ?? string.Empty, JsonSettings) ?? new T();
+
     private async Task ReceiveMessage(HttpContextBase ctx)
     {
         if (!await EnforceMediaType(ctx, "application/json"))
             return;
 
-        var content = JsonConvert.DeserializeObject<IncomingMessage>(ctx.Request.DataAsString, JsonSettings);
-        if (content.Message.Length is < 2 or > 500)
+        var content = ReadBody<IncomingMessage>(ctx);
+        if (content.Message is not { Length: >= 2 and <= 500 })
         {
             ctx.Response.StatusCode = 400;
             await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse("Invalid message received.")));
             return;
         }
 
-        await Plugin.Framework.RunOnFrameworkThread(() => { HostContext.Core.SendHandler.SendWithoutContext(content.Message); });
+        // 🔴🔴 這個處理常式跑在 HTTP 伺服器的執行緒上（不是 framework 執行緒），而
+        //    RunOnFrameworkThread 在 Framework.IsFrameworkUnloading 為真時不排隊、會就地在這條執行緒上執行委派。
+        //    SendWithoutContext 會走進遊戲的聊天送出路徑（原生記憶體＋遊戲函式），卸載期正是那些結構被拆掉的時候，
+        //    失敗形式是 try/catch 攔不到的 AccessViolationException。
+        // 🔑 回 503 而不是假裝成功：訊息確實沒有送出去，網頁端該知道。
+        if (FrameworkUnloadGuard.ShouldSkip("網頁介面送出聊天訊息"))
+        {
+            ctx.Response.StatusCode = 503;
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse("The game is shutting down, the message was not sent.")));
+            return;
+        }
+
+        // 和兩台串接代送同一份白名單：只送聊天與頻道指令，其他斜線指令（含 /li）一律不送。
+        var refused = await Plugin.Framework.RunOnFrameworkThread(() =>
+        {
+            var why = SendHandler.WebRefusal(content.Message);
+            if (why == null)
+            {
+                HostContext.Core.SendHandler.SendWithoutContext(content.Message);
+                return null;
+            }
+
+            var text = string.Format(Language.Webinterface_SendRefused, ChatLink.SendWhyText(why));
+            HostContext.Core.SendNotice(text);
+            return text;
+        });
+
+        if (refused != null)
+        {
+            Plugin.Log.Information("網頁介面送出被白名單擋下（不是聊天或頻道指令）。");
+            ctx.Response.StatusCode = 403;
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse(refused)));
+            return;
+        }
 
         ctx.Response.StatusCode = 201;
         await ctx.Response.Send(JsonConvert.SerializeObject(new OkResponse("Message was send to the channel.")));
@@ -192,11 +234,20 @@ public class RouteController
         if (!await EnforceMediaType(ctx, "application/json"))
             return;
 
-        var channel = JsonConvert.DeserializeObject<IncomingChannel>(ctx.Request.DataAsString, JsonSettings);
-        if (!Enum.IsDefined(channel.Channel))
+        var channel = ReadBody<IncomingChannel>(ctx);
+        if (channel.Channel is InputChannel.Invalid || !Enum.IsDefined(channel.Channel))
         {
             ctx.Response.StatusCode = 400;
             await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse("Invalid channel received.")));
+            return;
+        }
+
+        // 🔴🔴 SetChannelWithExtraChat 會改遊戲聊天框目前的頻道（原生），
+        //    而卸載期的 RunOnFrameworkThread 會就地在 HTTP 執行緒上跑它。
+        if (FrameworkUnloadGuard.ShouldSkip("網頁介面切換聊天頻道"))
+        {
+            ctx.Response.StatusCode = 503;
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse("The game is shutting down, the channel was not switched.")));
             return;
         }
 
@@ -211,7 +262,7 @@ public class RouteController
         if (!await EnforceMediaType(ctx, "application/json"))
             return;
 
-        var tab = JsonConvert.DeserializeObject<IncomingTab>(ctx.Request.DataAsString, JsonSettings);
+        var tab = ReadBody<IncomingTab>(ctx);
         if (tab.Index < 0 || tab.Index >= Plugin.Config.Tabs.Count)
         {
             ctx.Response.StatusCode = 400;

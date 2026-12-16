@@ -233,8 +233,18 @@ internal sealed partial class ChatLink : ILinkEndpoint, IDisposable
         allowSendOn = c.LinkEnabled && c.LinkAllowRemoteSend;
         ReconcileRoles(c);
 
+        // 逐項接住：一個工作擲例外不能讓同幀後面的工作與下面的收發延到下一幀。
         while (frameworkQueue.TryDequeue(out var action))
-            action();
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.Information(e, $"{LogTag} 排回 framework 執行緒的工作擲例外。");
+            }
+        }
 
         if (Plugin.ClientState.IsLoggedIn)
         {

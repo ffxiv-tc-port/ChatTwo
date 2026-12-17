@@ -2,6 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ChatTwo.Http;
+using ChatTwo.Util;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Utility;
@@ -282,7 +283,7 @@ public static class EmoteCache
                     return;
 
                 using var ms = new MemoryStream(image);
-                using var img = Image.Load<Rgba32>(ms);
+                using var img = GifDecoding.Load(ms);
                 if (img.Frames.Count == 0)
                     return;
 

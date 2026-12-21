@@ -451,7 +451,8 @@ public partial class ChatLog : Window, IChatWindow
         Position = null;
 
         var currentSize = ImGui.GetWindowSize();
-        var resized = LastWindowSize != currentSize;
+        // Row heights depend on width only; a height-only resize would re-measure the whole log for nothing.
+        var resized = LastWindowSize.X != currentSize.X;
         LastWindowSize = currentSize;
         LastWindowPos = ImGui.GetWindowPos();
 
@@ -1111,6 +1112,11 @@ public partial class ChatLog : Window, IChatWindow
                 {
                     width = ImGui.GetContentRegionAvail().X;
                 }
+
+                // While a resize settles every height is stale and is dropped when it does; re-checking every head
+                // on each drag frame would redraw all of them in full.
+                if (LastResize.IsRunning && cache.Key != default)
+                    width = cache.Key.Width;
 
                 var key = new HeadLayout(width, fontProbe, scale, hideNames, showEmotes, IconsReady(), Plugin.Config.Use24HourClock, tab.DisplayTimestamp);
                 if (key == cache.Key)

@@ -1962,4 +1962,19 @@
       <data name="Options_ShowAllDescriptions">
           <value>顯示全部說明</value>
       </data>
+      <data name="ChatLog_Tabs_MoveToPopout">
+          <value>移到視窗「{0}」</value>
+      </data>
+      <data name="Popout_Tab_Split">
+          <value>分離成新視窗</value>
+      </data>
+      <data name="Popout_Tab_Recall">
+          <value>收回主視窗</value>
+      </data>
+      <data name="Popout_WindowMenu">
+          <value>合併或分離標籤頁</value>
+      </data>
+      <data name="Popout_Tab_DragHelp">
+          <value>也可以把標籤頁拖到其他聊天視窗上移過去，或拖到所有聊天視窗以外，讓它自成一個視窗。</value>
+      </data>
 </root>

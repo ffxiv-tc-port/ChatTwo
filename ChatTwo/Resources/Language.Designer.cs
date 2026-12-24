@@ -5576,5 +5576,50 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Options_ShowAllDescriptions", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move to window "{0}".
+        /// </summary>
+        internal static string ChatLog_Tabs_MoveToPopout {
+            get {
+                return ResourceManager.GetString("ChatLog_Tabs_MoveToPopout", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Split into a new window.
+        /// </summary>
+        internal static string Popout_Tab_Split {
+            get {
+                return ResourceManager.GetString("Popout_Tab_Split", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Return to the main window.
+        /// </summary>
+        internal static string Popout_Tab_Recall {
+            get {
+                return ResourceManager.GetString("Popout_Tab_Recall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Merge or split tabs.
+        /// </summary>
+        internal static string Popout_WindowMenu {
+            get {
+                return ResourceManager.GetString("Popout_WindowMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can also drag a tab onto another chat window to move it there, or off every chat window to give it a window of its own..
+        /// </summary>
+        internal static string Popout_Tab_DragHelp {
+            get {
+                return ResourceManager.GetString("Popout_Tab_DragHelp", resourceCulture);
+            }
+        }
     }
 }

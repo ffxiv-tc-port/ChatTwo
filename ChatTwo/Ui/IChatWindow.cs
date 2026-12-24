@@ -11,7 +11,7 @@ public interface IChatWindow
 
     /// <summary>
     /// The tab a context menu opened in this window should act on, or null when it cannot be
-    /// resolved. A popout owns exactly one tab; the main window follows the selected tab.
+    /// resolved. A popout and the main window both follow their selected tab.
     /// Unlike Plugin.CurrentTab this never hands back a throwaway Tab that would silently
     /// swallow writes.
     /// </summary>

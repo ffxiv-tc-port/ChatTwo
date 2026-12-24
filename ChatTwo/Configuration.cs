@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Numerics;
 using ChatTwo.Code;
 using ChatTwo.GameFunctions.Types;
 using ChatTwo.Resources;
@@ -282,7 +283,10 @@ public class Configuration : IPluginConfiguration
         TooltipOffset = other.TooltipOffset;
         WindowAlpha = other.WindowAlpha;
         ChatColours = other.ChatColours.ToDictionary(entry => entry.Key, entry => entry.Value);
+        var previousTabs = Tabs;
         Tabs = other.Tabs.Select(t => t.Clone()).ToList();
+        if (backToOriginal)
+            KeepPopOutLayout(previousTabs, Tabs);
         OverrideStyle = other.OverrideStyle;
         ChosenStyle = other.ChosenStyle;
         ChatTabForward = other.ChatTabForward;
@@ -302,6 +306,25 @@ public class Configuration : IPluginConfiguration
         MigrationStatus = other.MigrationStatus;
 
         RecalculateMaxUnhideEligibleTabActivity();
+    }
+
+    // The settings window's copy of these fields dates from when it opened, while the pop-outs kept writing the live
+    // ones; a save keeps the live values so windows do not jump back or regroup.
+    private static void KeepPopOutLayout(List<Tab> live, List<Tab> saved)
+    {
+        foreach (var tab in saved)
+        {
+            foreach (var current in live)
+            {
+                if (current.Identifier != tab.Identifier)
+                    continue;
+
+                tab.PopOutGroup = current.PopOutGroup;
+                tab.PopOutPos = current.PopOutPos;
+                tab.PopOutSize = current.PopOutSize;
+                break;
+            }
+        }
     }
 }
 
@@ -358,6 +381,13 @@ public class Tab
     // false: Channel is only applied when the tab is switched to (or on login); the user may change it afterwards.
     public bool LockChannel = true;
     public bool PopOut;
+    // Owned by the pop-out windows (Ui/Popout.cs), not the settings window. Tabs sharing a group reopen in one
+    // window; Empty = a window of its own under the tab's name, as before groups existed. Kept when the tab goes
+    // back to the main window, so popping it out again returns it to where it was.
+    public Guid PopOutGroup;
+    public Vector2? PopOutPos;
+    // Unscaled (divided by the global scale), the unit Window.Size takes.
+    public Vector2? PopOutSize;
     public bool IndependentOpacity;
     public float Opacity = 100f;
     public bool InputDisabled;
@@ -469,6 +499,9 @@ public class Tab
             Channel = Channel,
             LockChannel = LockChannel,
             PopOut = PopOut,
+            PopOutGroup = PopOutGroup,
+            PopOutPos = PopOutPos,
+            PopOutSize = PopOutSize,
             IndependentOpacity = IndependentOpacity,
             Opacity = Opacity,
             Identifier = Identifier,

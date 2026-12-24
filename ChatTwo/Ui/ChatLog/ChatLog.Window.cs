@@ -59,8 +59,10 @@ public partial class ChatLog : Window, IChatWindow
     public Vector2 LastWindowPos { get; set; } = Vector2.Zero;
     public Vector2 LastWindowSize { get; set; } = Vector2.Zero;
 
-    public readonly List<bool> PopOutDocked = [];
+    // Tab -> the pop-out window showing it; several tabs can share one window.
     public readonly Dictionary<Guid, Popout> PopOutWindows = [];
+    // Every pop-out window, in the order they were opened.
+    internal readonly List<Popout> PopOutHosts = [];
 
     public ChatLog(Plugin plugin) : base($"{Plugin.PluginName}###chat2")
     {
@@ -314,6 +316,8 @@ public partial class ChatLog : Window, IChatWindow
     {
         if (!DrewThisFrame)
             InputHandler.InputFocused = false;
+
+        FinishTabDrag();
     }
 
     public override unsafe void PreOpenCheck()
@@ -430,6 +434,7 @@ public partial class ChatLog : Window, IChatWindow
         DrewThisFrame = true;
         try
         {
+            NoteTabDragHover(this);
             DrawChatLog();
             AddPopOutsToDraw();
             InputHandler.AutoCompleteHandler.DrawAutoComplete();
@@ -753,8 +758,10 @@ public partial class ChatLog : Window, IChatWindow
         CurrentHideState = HideState.User;
     }
 
-    public void DrawMessageLog(Tab tab, PayloadHandler handler, float childHeight, bool switchedTab)
+    /// <param name="resize">The resize clock of the window drawing the log; the main window's when omitted.</param>
+    public void DrawMessageLog(Tab tab, PayloadHandler handler, float childHeight, bool switchedTab, Stopwatch? resize = null)
     {
+        ResizeClock = resize ?? LastResize;
         using var child = EndScope.Child("##chat2-messages", new Vector2(-1, childHeight));
         if (!child.Success)
             return;
@@ -784,6 +791,9 @@ public partial class ChatLog : Window, IChatWindow
         if (scrollForSwitch)
             OwedSwitchScroll = tab.Identifier;
     }
+
+    // The resize clock DrawMessages consults: set by DrawMessageLog for the window being drawn.
+    private Stopwatch? ResizeClock;
 
     // Draw thread only. Where each tab's log content ended when last drawn, and a tab switch whose scroll is still owed.
     private readonly Dictionary<Guid, float> LogEndY = [];
@@ -1008,10 +1018,11 @@ public partial class ChatLog : Window, IChatWindow
         var rebuilt = false;
         try
         {
-            if (LastResize is { IsRunning: true, Elapsed.TotalSeconds: > 0.25 })
+            var resizeClock = ResizeClock ?? LastResize;
+            if (resizeClock is { IsRunning: true, Elapsed.TotalSeconds: > 0.25 })
             {
-                LastResize.Stop();
-                LastResize.Reset();
+                resizeClock.Stop();
+                resizeClock.Reset();
                 reset = true;
             }
 
@@ -1115,7 +1126,7 @@ public partial class ChatLog : Window, IChatWindow
 
                 // While a resize settles every height is stale and is dropped when it does; re-checking every head
                 // on each drag frame would redraw all of them in full.
-                if (LastResize.IsRunning && cache.Key != default)
+                if (resizeClock.IsRunning && cache.Key != default)
                     width = cache.Key.Width;
 
                 var key = new HeadLayout(width, fontProbe, scale, hideNames, showEmotes, IconsReady(), Plugin.Config.Use24HourClock, tab.DisplayTimestamp);
@@ -1390,6 +1401,7 @@ public partial class ChatLog : Window, IChatWindow
             using var tabItem = showUnread
                 ? EndScope.TabItem($"{tab.Name} ({tab.Unread})###log-tab-{tabI}", flags)
                 : EndScope.TabItem($"{tab.Name}###log-tab-{tabI}", flags);
+            TabDragSource(tab, null);
             DrawTabContextMenu(tab, tabI);
 
             if (!tabItem.Success)
@@ -1438,6 +1450,7 @@ public partial class ChatLog : Window, IChatWindow
                     var clicked = showUnread
                         ? ImGui.Selectable($"{tab.Name} ({tab.Unread})###log-tab-{tabI}", selected)
                         : ImGui.Selectable($"{tab.Name}###log-tab-{tabI}", selected);
+                    TabDragSource(tab, null);
                     DrawTabContextMenu(tab, tabI);
 
                     if (!clicked && Plugin.WantedTab != tabI)
@@ -1550,31 +1563,11 @@ public partial class ChatLog : Window, IChatWindow
             ImGui.CloseCurrentPopup();
         }
 
+        if (!anyChanged && DrawMoveToPopoutEntries(tab))
+            return;
+
         if (anyChanged)
             Plugin.SaveConfig();
     }
 
-    private void AddPopOutsToDraw()
-    {
-        if (PopOutDocked.Count != Plugin.Config.Tabs.Count)
-        {
-            PopOutDocked.Clear();
-            PopOutDocked.AddRange(Enumerable.Repeat(false, Plugin.Config.Tabs.Count));
-        }
-
-        for (var i = 0; i < Plugin.Config.Tabs.Count; i++)
-        {
-            var tab = Plugin.Config.Tabs[i];
-            if (!tab.PopOut)
-                continue;
-
-            if (PopOutWindows.ContainsKey(tab.Identifier))
-                continue;
-
-            var window = new Popout(Plugin, tab, i);
-
-            Plugin.WindowSystem.AddWindow(window);
-            PopOutWindows.Add(tab.Identifier, window);
-        }
-    }
 }

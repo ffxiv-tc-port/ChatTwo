@@ -1961,4 +1961,19 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="Options_ShowAllDescriptions">
           <value>Show all descriptions</value>
       </data>
+      <data name="ChatLog_Tabs_MoveToPopout">
+          <value>Move to window "{0}"</value>
+      </data>
+      <data name="Popout_Tab_Split">
+          <value>Split into a new window</value>
+      </data>
+      <data name="Popout_Tab_Recall">
+          <value>Return to the main window</value>
+      </data>
+      <data name="Popout_WindowMenu">
+          <value>Merge or split tabs</value>
+      </data>
+      <data name="Popout_Tab_DragHelp">
+          <value>You can also drag a tab onto another chat window to move it there, or off every chat window to give it a window of its own.</value>
+      </data>
 </root>

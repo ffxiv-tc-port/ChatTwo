@@ -1,3 +1,5 @@
+using System.Numerics;
+using ChatTwo.Http;
 using ChatTwo.Resources;
 using ChatTwo.Util;
 using Dalamud.Interface;
@@ -17,6 +19,16 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
     private bool UriResolved;
     private int UriPort;
     private Uri? CachedUri;
+
+    // null = lookup still running. Written by the thread pool, read by Draw: replaced whole, never mutated.
+    private volatile List<LanAddress>? LanList;
+    private int LanQueryBusy;
+    private bool LanQueried;
+
+    private const string QrPopupId = "###chat2-webinterface-qr";
+    private string? QrUrl;
+    private bool[,]? QrMatrix;
+    private bool QrOpenRequested;
 
     public void Draw(bool changed)
     {
@@ -136,30 +148,168 @@ public sealed class Webinterface(Plugin plugin, Configuration mutable) : ISettin
                 }
             }
 
+            DrawLanAddresses(Mutable.WebinterfacePort);
+
             var uri = CachedUri;
 
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(Language.Webinterface_Controls_Url);
+            ImGui.TextUnformatted(Language.Webinterface_Lan_Hostname);
             ImGui.SameLine();
             if (uri is not null)
             {
-                var clicked = false;
-                clicked |= ImGui.Selectable(uri.AbsoluteUri);
-                ImGui.SameLine();
-                clicked |= ImGuiUtil.IconButton(FontAwesomeIcon.ExternalLinkAlt, "urlOpen");
-
-                if (clicked)
-                    WrapperUtil.TryOpenUri(uri);
+                DrawUrlRow(uri, "host");
             }
             else
             {
                 ImGui.TextUnformatted(Language.Options_Webinterface_Hostname_Fail);
             }
 
+            DrawQrPopup();
+
             ImGuiUtil.WrappedTextWithColor(ImGuiColors.HealerGreen, Language.Options_Webinterface_Note);
         }
 
         ImGui.Spacing();
         ImGui.Spacing();
+    }
+
+    private void RefreshLanAddresses()
+    {
+        if (Interlocked.Exchange(ref LanQueryBusy, 1) != 0)
+            return;
+
+        LanList = null;
+        Task.Run(() =>
+        {
+            try
+            {
+                LanList = LanAddresses.Find();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.Warning(ex, "[Webinterface] 查詢這台電腦的區網位址失敗。");
+                LanList = [];
+            }
+            finally
+            {
+                Volatile.Write(ref LanQueryBusy, 0);
+            }
+        });
+    }
+
+    private void DrawLanAddresses(int port)
+    {
+        if (!LanQueried)
+        {
+            LanQueried = true;
+            RefreshLanAddresses();
+        }
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(Language.Webinterface_Controls_Url);
+        ImGui.SameLine();
+        ImGui.TextUnformatted(Language.Webinterface_Lan_Header);
+        ImGui.SameLine();
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, "lanRefresh", Language.Webinterface_Lan_Refresh))
+            RefreshLanAddresses();
+        ImGuiUtil.HelpText(Language.Webinterface_Lan_Help);
+
+        using var indent = ImRaii.PushIndent(10.0f);
+        var list = LanList;
+        if (list == null)
+        {
+            ImGuiUtil.NoteText(Language.Webinterface_Lan_Querying);
+            return;
+        }
+
+        var shown = LanAddresses.ForDisplay(list);
+        if (shown.Count == 0)
+        {
+            ImGuiUtil.WrappedTextWithColor(ImGuiColors.DalamudOrange, $"? {Language.Webinterface_Lan_None}");
+            return;
+        }
+
+        if (shown.All(a => a.LikelyVirtual))
+            ImGuiUtil.WrappedTextWithColor(ImGuiColors.DalamudOrange, Language.Webinterface_Lan_VirtualOnly);
+
+        foreach (var address in shown)
+        {
+            if (!Uri.TryCreate($"http://{address.Address}:{port}/", UriKind.Absolute, out var uri))
+                continue;
+            DrawUrlRow(uri, address.Address);
+        }
+    }
+
+    // The link is built here from a local address and the port setting, never from network input; the
+    // scheme check keeps it that way should that ever change.
+    private void DrawUrlRow(Uri uri, string id)
+    {
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            return;
+
+        var text = uri.AbsoluteUri;
+        using var idScope = ImRaii.PushId(id);
+        var open = ImGui.Selectable(text, false, ImGuiSelectableFlags.None, new Vector2(ImGui.CalcTextSize(text).X, 0));
+        ImGui.SameLine();
+        open |= ImGuiUtil.IconButton(FontAwesomeIcon.ExternalLinkAlt, "urlOpen", Language.Webinterface_Lan_Open);
+        if (open)
+            WrapperUtil.TryOpenUri(uri);
+
+        ImGui.SameLine();
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, "urlCopy", Language.Webinterface_Lan_Copy))
+        {
+            ImGui.SetClipboardText(text);
+            WrapperUtil.AddNotification(Language.Webinterface_Lan_Copied, NotificationType.Success);
+        }
+
+        ImGui.SameLine();
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Qrcode, "urlQr", Language.Webinterface_Lan_Qr))
+        {
+            QrUrl = text;
+            QrMatrix = QrCode.Encode(text);
+            QrOpenRequested = true;
+        }
+    }
+
+    // Opened here rather than at the button: the row's PushId would give OpenPopup a different id than BeginPopup.
+    private void DrawQrPopup()
+    {
+        if (QrOpenRequested)
+        {
+            QrOpenRequested = false;
+            ImGui.OpenPopup(QrPopupId);
+        }
+
+        using var popup = ImRaii.Popup(QrPopupId);
+        if (!popup.Success)
+            return;
+
+        var matrix = QrMatrix;
+        if (matrix == null || QrUrl == null)
+        {
+            ImGui.TextUnformatted("?");
+            return;
+        }
+
+        // Black on white with the four-module quiet zone the spec requires, whatever the window theme.
+        const int quiet = 4;
+        var size = matrix.GetLength(0);
+        var cell = MathF.Max(3f, MathF.Round(6f * ImGui.GetFontSize() / 16f));
+        var total = (size + quiet * 2) * cell;
+        var origin = ImGui.GetCursorScreenPos();
+        var drawList = ImGui.GetWindowDrawList();
+        drawList.AddRectFilled(origin, origin + new Vector2(total, total), 0xFFFFFFFF);
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                if (!matrix[y, x])
+                    continue;
+                var min = origin + new Vector2((x + quiet) * cell, (y + quiet) * cell);
+                drawList.AddRectFilled(min, min + new Vector2(cell, cell), 0xFF000000);
+            }
+
+        ImGui.Dummy(new Vector2(total, total));
+        ImGui.TextUnformatted(QrUrl);
+        ImGuiUtil.NoteText(Language.Webinterface_Lan_QrHelp);
     }
 }

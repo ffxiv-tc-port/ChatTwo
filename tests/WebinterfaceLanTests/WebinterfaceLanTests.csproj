@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- 離線測試：網頁介面設定頁的區網位址判斷（Http/LanAddresses.cs）與 QR code 產生（Util/QrCode.cs）。
+         只編那兩個檔，不引用 Dalamud。不在 ChatTwo.sln 裡、不在 ChatTwo 專案目錄底下：CI 與出貨包都碰不到它。
+         執行方式寫在 Program.cs 開頭。 -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+    <ItemGroup>
+        <Compile Include="../../ChatTwo/Http/LanAddresses.cs" Link="LanAddresses.cs" />
+        <Compile Include="../../ChatTwo/Util/QrCode.cs" Link="QrCode.cs" />
+    </ItemGroup>
+</Project>

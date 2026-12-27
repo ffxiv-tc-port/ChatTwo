@@ -1,5 +1,7 @@
 <script lang="ts">
     import {isChannelLocked, channelOptions} from "$lib/shared.svelte";
+    import { postJson } from "$lib/chat.svelte";
+    import { t } from "$lib/i18n";
 
     let selectElement: HTMLSelectElement;
 
@@ -10,19 +12,9 @@
         let element = (event.currentTarget as HTMLSelectElement);
         let requestedChannel = element.value;
 
-        console.log(element.value)
         element.value = '0';
 
-        const rawResponse = await fetch('/channel', {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ channel: requestedChannel })
-        });
-        // const content = await rawResponse.json();
-        // TODO: use the response
+        await postJson('/channel', { channel: requestedChannel });
     }
 
     let canvas: HTMLCanvasElement | null = null;
@@ -56,6 +48,7 @@
 <select
     bind:this={selectElement}
     id="channel-select"
+    aria-label={t('channelSelect')}
     style="pointer-events: {isChannelLocked.locked ? 'none' : 'inherit'}; width: {(channelOptions.length > 1 ? getTextWidth(channelOptions[0].text) : 1) + 40}px"
     onchange={(e) => requestChannelSwitch(e)}>
     {#each channelOptions as channelOption}

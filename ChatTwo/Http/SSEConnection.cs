@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Text;
 using ChatTwo.Http.MessageProtocol;
 using WatsonWebserver.Core;
 
@@ -7,6 +8,11 @@ namespace ChatTwo.Http;
 public class SSEConnection
 {
     private bool Stopping;
+
+    // An SSE comment line: browsers ignore it, but it keeps an idle stream from looking dead to the front end's
+    // watchdog (which reconnects after 45 s of silence) and makes a vanished client fail the send here.
+    private static readonly byte[] KeepAlive = Encoding.UTF8.GetBytes(": keep-alive\n\n");
+    private const long KeepAliveMs = 15_000;
     private readonly CancellationToken Token;
 
     public bool Done;
@@ -26,16 +32,23 @@ public class SSEConnection
             ctx.Response.Headers.Add("Connection", "keep-alive");
 
             ctx.Response.ChunkedTransfer = true;
+            var lastSent = Environment.TickCount64;
             while (!Token.IsCancellationRequested && !Stopping)
             {
                 await Task.Delay(10, Token);
                 if (Token.IsCancellationRequested)
                     return;
 
-                if (!OutboundQueue.TryDequeue(out var outgoingEvent))
+                byte[] payload;
+                if (OutboundQueue.TryDequeue(out var outgoingEvent))
+                    payload = outgoingEvent.Build();
+                else if (Environment.TickCount64 - lastSent >= KeepAliveMs)
+                    payload = KeepAlive;
+                else
                     continue;
 
-                if (!await ctx.Response.SendChunk(outgoingEvent.Build(), false, Token))
+                lastSent = Environment.TickCount64;
+                if (!await ctx.Response.SendChunk(payload, false, Token))
                 {
                     Plugin.Log.Debug("SSE connection was unable to send new data");
                     Plugin.Log.Debug($"Client disconnected: {ctx.Guid}");

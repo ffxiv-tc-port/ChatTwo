@@ -77,7 +77,14 @@ public class RouteController
             }
         }
 
-        await ctx.Response.Send(AuthTemplate);
+        await ctx.Response.Send(WithPageLanguage(AuthTemplate));
+    }
+
+    // The prerendered pages carry lang="en"; the front end picks its strings from this attribute, so it follows the plugin language.
+    internal static string WithPageLanguage(string template)
+    {
+        var name = Language.Culture?.Name;
+        return string.IsNullOrEmpty(name) ? template : template.Replace("<html lang=\"en\"", $"<html lang=\"{name}\"");
     }
 
     public void Dispose()
@@ -149,7 +156,7 @@ public class RouteController
         if (RateLimit.TryGetValue(ctx.Request.Source.IpAddress, out var timestamp) && timestamp > currentTick)
         {
             _ = ctx.Request.DataAsString; // Temp fix for Watson.Lite bug #155
-            return await Redirect(ctx, "/", ("message", "Rate limit active (10s)"));
+            return await Redirect(ctx, "/", ("message", Language.Webinterface_Web_RateLimit));
         }
 
         // The next request will be rate limited for 10s
@@ -157,7 +164,7 @@ public class RouteController
 
         var authcode = HttpUtility.ParseQueryString(ctx.Request.DataAsString ?? "").Get("authcode");
         if (!WebinterfaceUtil.VerifyAuthCode(authcode, Plugin.Config.WebinterfacePassword))
-            return await Redirect(ctx, "/", ("message", "Authentication failed"));
+            return await Redirect(ctx, "/", ("message", Language.Webinterface_Web_AuthFailed));
 
         var token = WebinterfaceUtil.GenerateSimpleToken();
         Plugin.Config.AddAuthToken(token);
@@ -170,7 +177,7 @@ public class RouteController
     #region PostAuthRoutes
     private async Task ChatBoxRoute(HttpContextBase ctx)
     {
-        await ctx.Response.Send(ChatBoxTemplate);
+        await ctx.Response.Send(WithPageLanguage(ChatBoxTemplate));
     }
 
     // No body, or the literal null, reads as the type's defaults, which every caller refuses with a 400.
@@ -183,10 +190,11 @@ public class RouteController
             return;
 
         var content = ReadBody<IncomingMessage>(ctx);
-        if (content.Message is not { Length: >= 2 and <= 500 })
+        // One character is a whole message in Chinese; blank lines are refused by WebRefusal below.
+        if (content.Message is not { Length: >= 1 and <= 500 })
         {
             ctx.Response.StatusCode = 400;
-            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse("Invalid message received.")));
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse(Language.Webinterface_Web_InvalidMessage)));
             return;
         }
 
@@ -198,7 +206,7 @@ public class RouteController
         if (FrameworkUnloadGuard.ShouldSkip("網頁介面送出聊天訊息"))
         {
             ctx.Response.StatusCode = 503;
-            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse("The game is shutting down, the message was not sent.")));
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse(Language.Webinterface_Web_ShuttingDown)));
             return;
         }
 
@@ -284,13 +292,15 @@ public class RouteController
 
             var sse = new SSEConnection(HostContext.TokenSource.Token);
             await HostContext.Core.PrepareNewClient(sse);
-            HostContext.EventConnections.Add(sse);
-
-            await sse.HandleEventLoop(ctx);
-
-            // It should always be done after return
-            if (sse.Done)
-                HostContext.EventConnections.Remove(sse);
+            HostContext.AddConnection(sse);
+            try
+            {
+                await sse.HandleEventLoop(ctx);
+            }
+            finally
+            {
+                HostContext.RemoveConnection(sse);
+            }
         }
         catch (Exception ex)
         {

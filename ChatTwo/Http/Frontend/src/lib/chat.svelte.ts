@@ -1,6 +1,7 @@
-import { channelOptions, isChannelLocked, selectedTab, knownTabs, chatInput, messagesList, scrollMessagesToBottom } from "$lib/shared.svelte";
+import { channelOptions, isChannelLocked, selectedTab, knownTabs, chatInput, messagesList, scrollMessagesToBottom, connection, showRequestError, clearRequestError } from "$lib/shared.svelte";
 import { WebPayloadType } from "$lib/payload";
-import { source, type Source } from "sveltekit-sse";
+import { SseClient } from "$lib/sse";
+import { t } from "$lib/i18n";
 
 interface ChatElements {
     messagesContainer: Element | null,
@@ -61,12 +62,49 @@ interface ChatTabUnreadState {
     unreadCount: number;
 }
 
+// A request whose session expired is redirected to the login page; follow it there instead of treating the HTML as success.
+function followLoginRedirect(response: Response): boolean {
+    if (!response.redirected || new URL(response.url).pathname !== '/')
+        return false;
+    window.location.href = response.url;
+    return true;
+}
+
+async function errorReason(response: Response): Promise<string> {
+    try {
+        const body = await response.json();
+        return typeof body?.reason === 'string' ? body.reason : '';
+    } catch {
+        return '';
+    }
+}
+
+/** POST for the channel and tab switches; failures show in the warning area. */
+export async function postJson(url: string, body: object): Promise<void> {
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+        });
+        if (followLoginRedirect(response))
+            return;
+        if (!response.ok)
+            showRequestError((await errorReason(response)) || t('requestFailed', response.status));
+    } catch {
+        showRequestError(t('sendNetworkError'));
+    }
+}
+
 export class ChatTwoWeb {
     elements!: ChatElements;
     maxTimestampWidth: number = 0;
 
-    sse!: EventSource;
-    connection!: Source;
+    sse!: SseClient;
+    sending = false;
 
     constructor() {
         this.setupDOMElements();
@@ -105,24 +143,40 @@ export class ChatTwoWeb {
         })
 
         // handle message sending
+        // The input is cleared only once the game accepted the line; a refused or failed send keeps it for editing.
         this.elements.inputForm?.addEventListener('submit', async (event) => {
             event.preventDefault();
-            if (chatInput.content.length > 500) {
+            const message = chatInput.content;
+            if (message.trim().length === 0 || message.length > 500 || this.sending) {
                 return;
             }
 
-            const rawResponse = await fetch('/send', {
-                method: 'POST',
-                headers: {
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ message: chatInput.content })
-            });
-            // const content = await rawResponse.json();
-            // TODO: use the response
+            this.sending = true;
+            try {
+                const response = await fetch('/send', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message })
+                });
+                if (followLoginRedirect(response))
+                    return;
 
-            chatInput.content = '';
+                if (response.ok) {
+                    clearRequestError();
+                    if (chatInput.content === message)
+                        chatInput.content = '';
+                    return;
+                }
+
+                showRequestError((await errorReason(response)) || t('sendFailed', response.status));
+            } catch {
+                showRequestError(t('sendNetworkError'));
+            } finally {
+                this.sending = false;
+            }
         });
     }
 
@@ -151,7 +205,7 @@ export class ChatTwoWeb {
 
         let channelName = (channelElement.firstChild as HTMLSpanElement).innerText;
         if (channel.channelLocked)
-            channelName = `(Locked) ${channelName}`;
+            channelName = `${t('locked')} ${channelName}`;
 
         channelOptions[0] = {text: channelName, value: 0, preview: true }
     }
@@ -242,7 +296,7 @@ export class ChatTwoWeb {
     processUrlTemplate(template: Template, spanElement: HTMLSpanElement) {
         const urlElement = document.createElement('a');
         let url = template.content;
-        if (!url.startsWith('https://')) {
+        if (!url.startsWith('https://') && !url.startsWith('http://')) {
             url = `https://${url}`;
         }
 
@@ -289,117 +343,70 @@ export class ChatTwoWeb {
     }
 
     setupSSEConnection() {
-        this.connection = source('/sse')
-
-        this.connection.select('close').subscribe((data: string) => {
-            console.log(`close: ${data}`)
-            if (data) {
-                console.log('Closing SSE connection.');
-                this.connection.close();
-            }
+        this.sse = new SseClient('/sse', {
+            onEvent: (event, data) => this.handleEvent(event, data),
+            onState: (state) => connection.state = state,
+            onLoggedOut: (url) => window.location.href = url,
         });
+        this.sse.start();
+    }
 
-        // new messages to be appended to the message list
-        this.connection.select('new-message').subscribe((data: string) => {
-            console.log(`new-message: ${data}`)
-            if (data) {
-                try {
-                    let message: MessageResponse = JSON.parse(data);
-                    this.addMessage(message);
-                } catch (error) {
-                    console.error(error);
-                }
-            }
-        });
+    // "close" needs no handling: the stream ends right after it and the client reconnects on its own.
+    handleEvent(event: string, data: string) {
+        if (!data)
+            return;
 
-        // a bulk of new messages, with a clear of the message list beforehand
-        this.connection.select('bulk-messages').subscribe((data: string) => {
-            console.log(`bulk-messages: ${data}`)
-            if (data) {
+        switch (event) {
+            // new messages to be appended to the message list
+            case 'new-message':
+                this.addMessage(JSON.parse(data) as MessageResponse);
+                break;
+
+            // a bulk of new messages, with a clear of the message list beforehand
+            case 'bulk-messages': {
                 this.clearAllMessages();
-                try {
-                    let messages: Messages = JSON.parse(data);
-                    for (const message of messages.messages) {
-                        this.addMessage(message);
-                    }
-                } catch (error) {
-                    console.error(error);
+                const messages = JSON.parse(data) as Messages;
+                for (const message of messages.messages) {
+                    this.addMessage(message);
                 }
+                break;
             }
-        });
 
-        this.connection.select('channel-switched').subscribe((data: string) => {
-            console.log(`channel-switched: ${data}`)
-            if (data) {
-                try {
-                    let channel: SwitchChannel = JSON.parse(data);
-                    this.updateChannelHint(channel);
-                } catch (error) {
-                    console.error(error);
-                }
-            }
-        });
+            case 'channel-switched':
+                this.updateChannelHint(JSON.parse(data) as SwitchChannel);
+                break;
 
-        // list of all channels
-        this.connection.select('channel-list').subscribe((data: string) => {
-            console.log(`channel-list: ${data}`)
-            if (data) {
-                try {
-                    let channelList: ChannelList = JSON.parse(data);
-                    this.updateChannels(channelList);
-                } catch (error) {
-                    console.error(error);
-                }
-            }
-        });
+            // list of all channels
+            case 'channel-list':
+                this.updateChannels(JSON.parse(data) as ChannelList);
+                break;
 
-        // tab switched
-        this.connection.select('tab-switched').subscribe((data: string) => {
-            console.log(`tab-switched: ${data}`)
-            if (data) {
-                try {
-                    const chatTab: ChatTab = JSON.parse(data);
-                    selectedTab.index = chatTab.index;
-                } catch (error) {
-                    console.error(error);
-                }
-            }
-        });
+            // tab switched
+            case 'tab-switched':
+                selectedTab.index = (JSON.parse(data) as ChatTab).index;
+                break;
 
-        // list of all tabs
-        this.connection.select('tab-list').subscribe((data: string) => {
-            console.log(`tab-list: ${data}`)
-            if (data) {
-                try {
-                    const chatTabList: ChatTabList = JSON.parse(data);
-                    knownTabs.length = 0;
-                    for (const tab of chatTabList.tabs) {
-                        knownTabs.push(tab);
-                    }
-                } catch (error) {
-                    console.error(error);
+            // list of all tabs
+            case 'tab-list': {
+                const chatTabList = JSON.parse(data) as ChatTabList;
+                knownTabs.length = 0;
+                for (const tab of chatTabList.tabs) {
+                    knownTabs.push(tab);
                 }
+                break;
             }
-        });
 
-        // the unread state of a specific tab has changed
-        this.connection.select('tab-unread-state').subscribe((data: string) => {
-            console.log(`tab-unread-state`, data)
-            if (data) {
-                try {
-                    const chatTabUnreadState: ChatTabUnreadState = JSON.parse(data);
-                    let tab = knownTabs.find((tab) => tab.index === chatTabUnreadState.index);
-                    if (tab) {
-                        tab.unreadCount = chatTabUnreadState.unreadCount;
-                    }
-                    else {
-                        console.error("Unable to find tab!")
-                        console.error(chatTabUnreadState)
-                    }
-                } catch (error) {
-                    console.error(error);
+            // the unread state of a specific tab has changed
+            case 'tab-unread-state': {
+                const chatTabUnreadState = JSON.parse(data) as ChatTabUnreadState;
+                const tab = knownTabs.find((tab) => tab.index === chatTabUnreadState.index);
+                if (tab) {
+                    tab.unreadCount = chatTabUnreadState.unreadCount;
+                } else {
+                    console.error("Unable to find tab!", chatTabUnreadState);
                 }
+                break;
             }
-        });
+        }
     }
 }

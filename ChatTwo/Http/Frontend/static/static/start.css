@@ -91,6 +91,13 @@ main.auth {
 
     input { width: 150px; }
 
+    .auth-hint {
+        max-width: 90vw;
+        color: var(--fg-faint);
+        font-size: 0.9rem;
+        text-align: center;
+    }
+
     input, .submitButton {
         padding: 5px 20px;
         font-size: 1rem;
@@ -256,6 +263,16 @@ section#messages {
     left: 0;
     pointer-events: none;
     opacity: 0;
+}
+
+/* connection state */
+.connection-status {
+    flex-grow: 0;
+    padding: 6px 20px;
+    color: var(--fg-faint);
+    background-color: var(--bg-input);
+    text-align: center;
+    font-size: 0.9rem;
 }
 
 /* alerts */

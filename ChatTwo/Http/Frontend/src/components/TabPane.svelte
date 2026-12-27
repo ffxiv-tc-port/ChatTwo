@@ -1,17 +1,14 @@
 <script lang="ts">
-    import { selectedTab, knownTabs, tabPaneState, tabPaneAnimationState, closeTabPane, messagesList, scrollMessagesToBottom } from "$lib/shared.svelte";
+    import { selectedTab, knownTabs, tabPaneState, tabPaneAnimationState, closeTabPane, messagesList, scrollMessagesToBottom, isMobileLayout } from "$lib/shared.svelte";
+    import { postJson } from "$lib/chat.svelte";
+    import { t } from "$lib/i18n";
 
     async function selectTab(index: number) {
-        const rawResponse = await fetch('/tab', {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ index })
-        });
-        // const content = await rawResponse.json();
-        // TODO: use the response
+        // On a phone the list covers the chat; picking a tab means the user wants to read it.
+        if (isMobileLayout())
+            handleClose();
+
+        await postJson('/tab', { index });
     }
 
     function handleClose() {
@@ -40,8 +37,8 @@
 >
     <div class="inner">
         <header>
-            <span>Tabs</span>
-            <button type="button" onclick={() => handleClose()}>
+            <span>{t('tabs')}</span>
+            <button type="button" aria-label={t('closeTabs')} title={t('closeTabs')} onclick={() => handleClose()}>
                 <!-- "chevron-left" icon from https://github.com/feathericons/feather, under MIT license -->
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             </button>

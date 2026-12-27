@@ -2,6 +2,8 @@
     import { onMount } from "svelte";
     import { subscribe } from "$lib/utils.svelte";
     import { chatInput, messagesList, scrollMessagesToBottom } from "$lib/shared.svelte";
+    import { t } from "$lib/i18n";
+    import { isImeEnter } from "$lib/ime";
 
     let textarea: HTMLTextAreaElement;
 
@@ -36,17 +38,37 @@
         }
     );
 
-    function preventNewlines(e: KeyboardEvent) {
-        if (e.key === 'Enter') {
-            // Prevent key from creating a newline
-            e.preventDefault();
+    // compositionstart/end cover browsers whose keydown does not report isComposing.
+    let composing = false;
 
-            // submit the data
-            const newEvent = new Event('submit', {bubbles: true, cancelable: true});
-            if (e.currentTarget !== null) {
-                (e.currentTarget as HTMLTextAreaElement).closest('form')?.dispatchEvent(newEvent);
-            }
+    function submit(target: EventTarget | null) {
+        const newEvent = new Event('submit', {bubbles: true, cancelable: true});
+        if (target !== null) {
+            (target as HTMLTextAreaElement).closest('form')?.dispatchEvent(newEvent);
         }
+    }
+
+    function preventNewlines(e: KeyboardEvent) {
+        if (e.key !== 'Enter')
+            return;
+
+        // The Enter that confirms a Zhuyin/Pinyin candidate belongs to the input method: no newline, no send.
+        if (isImeEnter(e, composing))
+            return;
+
+        // Prevent key from creating a newline
+        e.preventDefault();
+        submit(e.currentTarget);
+    }
+
+    // Phone keyboards may skip keydown and only insert a line break; treat that like Enter.
+    function onBeforeInput(e: InputEvent) {
+        if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph')
+            return;
+
+        e.preventDefault();
+        if (!e.isComposing && !composing)
+            submit(e.currentTarget);
     }
 
     function resize() {
@@ -74,10 +96,13 @@
     bind:value={chatInput.content}
     oninput={() => resize()}
     onkeydown={(e) => preventNewlines(e)}
+    onbeforeinput={(e) => onBeforeInput(e)}
+    oncompositionstart={() => composing = true}
+    oncompositionend={() => composing = false}
 
     id="chat-input"
     autocomplete="off"
-    placeholder="Message"
+    placeholder={t('messagePlaceholder')}
     enterkeyhint="send"
     maxlength="500">
 </textarea>

@@ -1977,4 +1977,55 @@
       <data name="Popout_Tab_DragHelp">
           <value>也可以把標籤頁拖到其他聊天視窗上移過去，或拖到所有聊天視窗以外，讓它自成一個視窗。</value>
       </data>
+    <data name="Webinterface_Lan_Header" xml:space="preserve">
+        <value>在同一個區網的手機或電腦開下面任一個網址：</value>
+    </data>
+    <data name="Webinterface_Lan_Help" xml:space="preserve">
+        <value>手機連不上時：確認手機和這台電腦連同一個 Wi-Fi、網頁介面已啟動，並且 Windows 防火牆允許遊戲使用私人網路。</value>
+    </data>
+    <data name="Webinterface_Lan_Querying" xml:space="preserve">
+        <value>正在查詢這台電腦的區網位址…</value>
+    </data>
+    <data name="Webinterface_Lan_None" xml:space="preserve">
+        <value>找不到區網位址（只列 192.168、10、172.16～31 開頭的位址）。請確認這台電腦有接上路由器。</value>
+    </data>
+    <data name="Webinterface_Lan_VirtualOnly" xml:space="preserve">
+        <value>只找到虛擬網卡的位址，手機可能連不到。</value>
+    </data>
+    <data name="Webinterface_Lan_Refresh" xml:space="preserve">
+        <value>重新查詢這台電腦的區網位址</value>
+    </data>
+    <data name="Webinterface_Lan_Copy" xml:space="preserve">
+        <value>複製網址</value>
+    </data>
+    <data name="Webinterface_Lan_Copied" xml:space="preserve">
+        <value>已複製網頁介面網址。</value>
+    </data>
+    <data name="Webinterface_Lan_Open" xml:space="preserve">
+        <value>用這台電腦的瀏覽器開啟</value>
+    </data>
+    <data name="Webinterface_Lan_Qr" xml:space="preserve">
+        <value>顯示 QR code 給手機掃描</value>
+    </data>
+    <data name="Webinterface_Lan_QrHelp" xml:space="preserve">
+        <value>用手機相機掃描，再輸入驗證碼。</value>
+    </data>
+    <data name="Webinterface_Lan_Hostname" xml:space="preserve">
+        <value>電腦名稱：</value>
+    </data>
+    <data name="Webinterface_Web_AuthFailed" xml:space="preserve">
+        <value>驗證碼錯誤。</value>
+    </data>
+    <data name="Webinterface_Web_RateLimit" xml:space="preserve">
+        <value>嘗試太頻繁，請等 10 秒後再試。</value>
+    </data>
+    <data name="Webinterface_Web_InvalidSession" xml:space="preserve">
+        <value>登入已失效，請重新輸入驗證碼。</value>
+    </data>
+    <data name="Webinterface_Web_InvalidMessage" xml:space="preserve">
+        <value>訊息是空的或超過 500 字。</value>
+    </data>
+    <data name="Webinterface_Web_ShuttingDown" xml:space="preserve">
+        <value>遊戲正在關閉，訊息沒有送出。</value>
+    </data>
 </root>

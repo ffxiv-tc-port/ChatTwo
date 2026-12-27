@@ -1976,4 +1976,55 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="Popout_Tab_DragHelp">
           <value>You can also drag a tab onto another chat window to move it there, or off every chat window to give it a window of its own.</value>
       </data>
+    <data name="Webinterface_Lan_Header" xml:space="preserve">
+        <value>Open one of these on a phone or PC on the same home network:</value>
+    </data>
+    <data name="Webinterface_Lan_Help" xml:space="preserve">
+        <value>If the phone cannot connect: make sure it is on the same Wi-Fi as this PC, the web interface is started, and Windows Firewall allows the game on private networks.</value>
+    </data>
+    <data name="Webinterface_Lan_Querying" xml:space="preserve">
+        <value>Looking up this PC's addresses...</value>
+    </data>
+    <data name="Webinterface_Lan_None" xml:space="preserve">
+        <value>No home-network address found (only addresses starting with 192.168, 10 or 172.16-31 are listed). Check that this PC is connected to your router.</value>
+    </data>
+    <data name="Webinterface_Lan_VirtualOnly" xml:space="preserve">
+        <value>Only virtual network adapters were found; a phone may not be able to reach these addresses.</value>
+    </data>
+    <data name="Webinterface_Lan_Refresh" xml:space="preserve">
+        <value>Look up this PC's addresses again</value>
+    </data>
+    <data name="Webinterface_Lan_Copy" xml:space="preserve">
+        <value>Copy the address</value>
+    </data>
+    <data name="Webinterface_Lan_Copied" xml:space="preserve">
+        <value>Copied the web interface address.</value>
+    </data>
+    <data name="Webinterface_Lan_Open" xml:space="preserve">
+        <value>Open in the browser on this PC</value>
+    </data>
+    <data name="Webinterface_Lan_Qr" xml:space="preserve">
+        <value>Show a QR code to scan with a phone</value>
+    </data>
+    <data name="Webinterface_Lan_QrHelp" xml:space="preserve">
+        <value>Scan with the phone camera, then enter the auth code.</value>
+    </data>
+    <data name="Webinterface_Lan_Hostname" xml:space="preserve">
+        <value>Computer name:</value>
+    </data>
+    <data name="Webinterface_Web_AuthFailed" xml:space="preserve">
+        <value>Wrong auth code.</value>
+    </data>
+    <data name="Webinterface_Web_RateLimit" xml:space="preserve">
+        <value>Too many attempts, please wait 10 seconds and try again.</value>
+    </data>
+    <data name="Webinterface_Web_InvalidSession" xml:space="preserve">
+        <value>Your login has expired, please enter the auth code again.</value>
+    </data>
+    <data name="Webinterface_Web_InvalidMessage" xml:space="preserve">
+        <value>The message is empty or longer than 500 characters.</value>
+    </data>
+    <data name="Webinterface_Web_ShuttingDown" xml:space="preserve">
+        <value>The game is shutting down, the message was not sent.</value>
+    </data>
 </root>

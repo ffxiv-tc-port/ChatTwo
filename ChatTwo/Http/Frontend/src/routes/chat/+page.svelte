@@ -3,7 +3,8 @@
     import { Alert } from "@sveltestrap/sveltestrap";
     import { onMount } from 'svelte';
     import { ChatTwoWeb } from '$lib/chat.svelte'
-    import { tabPaneState, persistentTabPabeStateKey } from "$lib/shared.svelte";
+    import { tabPaneState, persistentTabPabeStateKey, connection, requestError, isMobileLayout } from "$lib/shared.svelte";
+    import { t } from "$lib/i18n";
     import { addGfdStylesheet } from "$lib/gfd";
     import DynamicTextArea from "../../components/DynamicTextArea.svelte";
     import ChannelSelector from "../../components/ChannelSelector.svelte";
@@ -36,6 +37,9 @@
             const tabPaneVisible = window.localStorage.getItem(persistentTabPabeStateKey);
             if (tabPaneVisible !== null) {
                 tabPaneState.visible = JSON.parse(tabPaneVisible);
+            } else if (isMobileLayout()) {
+                // First visit on a phone: the list would cover the whole chat.
+                tabPaneState.visible = false;
             }
         } catch (e) {
             // JSON.parse() failed, let's reset what's in localStorage
@@ -47,11 +51,21 @@
     });
 </script>
 
+<svelte:head>
+    <title>Chat 2</title>
+</svelte:head>
+
 <main class="chat">
     <TabPane />
 
     <div class="main-content">
         <TabPaneOpener />
+
+        {#if connection.state !== 'open'}
+            <div class="connection-status" role="status">
+                {connection.state === 'retrying' ? t('reconnecting') : t('connecting')}
+            </div>
+        {/if}
 
         <section id="messages">
             <div class="scroll-container">
@@ -64,9 +78,16 @@
             </div>
         </section>
 
-        {#if data?.hasWarning }
+        {#if data?.hasWarning || requestError.message }
             <section id="warnings">
-                <Alert content={data.content} color="warning" dismissible={true}/>
+                {#if data?.hasWarning }
+                    <Alert content={data.content} color="warning" dismissible={true}/>
+                {/if}
+                {#if requestError.message }
+                    {#key requestError.seq}
+                        <Alert color="warning" dismissible={true}>{requestError.message}</Alert>
+                    {/key}
+                {/if}
             </section>
         {/if}
 
@@ -77,7 +98,7 @@
                     <ChannelSelector />
                 </div>
 
-                <button type="submit">Send</button>
+                <button type="submit" aria-label={t('send')}>{t('send')}</button>
             </form>
         </section>
     </div>

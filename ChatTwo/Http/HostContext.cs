@@ -1,4 +1,5 @@
-﻿using WatsonWebserver.Core;
+﻿using ChatTwo.Resources;
+using WatsonWebserver.Core;
 using WatsonWebserver.Lite;
 
 namespace ChatTwo.Http;
@@ -15,7 +16,22 @@ public class HostContext
     public Processing Processing = null!;
     public RouteController RouteController = null!;
 
-    public readonly List<SSEConnection> EventConnections = [];
+    // Added and removed on webserver threads, enumerated on the framework thread: copy, change, swap the reference.
+    private readonly Lock ConnectionsLock = new();
+    private SSEConnection[] Connections = [];
+    public SSEConnection[] EventConnections => Volatile.Read(ref Connections);
+
+    public void AddConnection(SSEConnection sse)
+    {
+        lock (ConnectionsLock)
+            Volatile.Write(ref Connections, [..Connections, sse]);
+    }
+
+    public void RemoveConnection(SSEConnection sse)
+    {
+        lock (ConnectionsLock)
+            Volatile.Write(ref Connections, Connections.Where(c => c != sse).ToArray());
+    }
 
     public readonly CancellationTokenSource TokenSource = new();
     public readonly string StaticDir = Path.Combine(Plugin.Interface.AssemblyLocation.DirectoryName!, "Frontend/");
@@ -101,10 +117,11 @@ public class HostContext
             Core.Plugin.SaveConfig();
 
             // We get a copy, so that the original can be cleaned up successfully
-            foreach (var eventServer in EventConnections.ToArray())
+            foreach (var eventServer in EventConnections)
                 await eventServer.DisposeAsync();
 
-            EventConnections.Clear();
+            lock (ConnectionsLock)
+                Volatile.Write(ref Connections, []);
             Host.Dispose();
             RouteController.Dispose();
 
@@ -143,13 +160,13 @@ public class HostContext
         var authStore = Plugin.Config.AuthStore;
         if (authStore.Count == 0)
         {
-            await RouteController.Redirect(ctx, "/", ("message", "Invalid session token."));
+            await RouteController.Redirect(ctx, "/", ("message", Language.Webinterface_Web_InvalidSession));
             return;
         }
 
         var cookies = WebserverUtil.GetCookieData(ctx.Request.Headers.Get("Cookie") ?? "");
         if (!cookies.TryGetValue("ChatTwo-token", out var token) || !authStore.Contains(token))
-            await RouteController.Redirect(ctx, "/", ("message", "Invalid session token."));
+            await RouteController.Redirect(ctx, "/", ("message", Language.Webinterface_Web_InvalidSession));
 
         // Do nothing to let auth pass
     }

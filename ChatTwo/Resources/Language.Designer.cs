@@ -5621,5 +5621,158 @@ namespace ChatTwo.Resources {
                 return ResourceManager.GetString("Popout_Tab_DragHelp", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open one of these on a phone or PC on the same home network:.
+        /// </summary>
+        internal static string Webinterface_Lan_Header {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Header", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If the phone cannot connect: make sure it is on the same Wi-Fi as this PC, the web interface is started, and Windows Firewall allows the game on private networks..
+        /// </summary>
+        internal static string Webinterface_Lan_Help {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Looking up this PC's addresses....
+        /// </summary>
+        internal static string Webinterface_Lan_Querying {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Querying", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No home-network address found (only addresses starting with 192.168, 10 or 172.16-31 are listed). Check that this PC is connected to your router..
+        /// </summary>
+        internal static string Webinterface_Lan_None {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_None", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only virtual network adapters were found; a phone may not be able to reach these addresses..
+        /// </summary>
+        internal static string Webinterface_Lan_VirtualOnly {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_VirtualOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Look up this PC's addresses again.
+        /// </summary>
+        internal static string Webinterface_Lan_Refresh {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Refresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy the address.
+        /// </summary>
+        internal static string Webinterface_Lan_Copy {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Copy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copied the web interface address..
+        /// </summary>
+        internal static string Webinterface_Lan_Copied {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Copied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open in the browser on this PC.
+        /// </summary>
+        internal static string Webinterface_Lan_Open {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Open", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show a QR code to scan with a phone.
+        /// </summary>
+        internal static string Webinterface_Lan_Qr {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Qr", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scan with the phone camera, then enter the auth code..
+        /// </summary>
+        internal static string Webinterface_Lan_QrHelp {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_QrHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Computer name:.
+        /// </summary>
+        internal static string Webinterface_Lan_Hostname {
+            get {
+                return ResourceManager.GetString("Webinterface_Lan_Hostname", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wrong auth code..
+        /// </summary>
+        internal static string Webinterface_Web_AuthFailed {
+            get {
+                return ResourceManager.GetString("Webinterface_Web_AuthFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too many attempts, please wait 10 seconds and try again..
+        /// </summary>
+        internal static string Webinterface_Web_RateLimit {
+            get {
+                return ResourceManager.GetString("Webinterface_Web_RateLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your login has expired, please enter the auth code again..
+        /// </summary>
+        internal static string Webinterface_Web_InvalidSession {
+            get {
+                return ResourceManager.GetString("Webinterface_Web_InvalidSession", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The message is empty or longer than 500 characters..
+        /// </summary>
+        internal static string Webinterface_Web_InvalidMessage {
+            get {
+                return ResourceManager.GetString("Webinterface_Web_InvalidMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The game is shutting down, the message was not sent..
+        /// </summary>
+        internal static string Webinterface_Web_ShuttingDown {
+            get {
+                return ResourceManager.GetString("Webinterface_Web_ShuttingDown", resourceCulture);
+            }
+        }
     }
 }

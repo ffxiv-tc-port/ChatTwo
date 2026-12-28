@@ -49,4 +49,40 @@ public static class WebinterfaceUtil
         SHA256.HashData(Encoding.UTF8.GetBytes(expected!), b);
         return CryptographicOperations.FixedTimeEquals(a, b);
     }
+
+    public const string SessionCookieName = "ChatTwo-token";
+    public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>
+    /// 存進設定檔的是這個值，不是登入權杖本身。以密碼為金鑰：換了密碼，所有舊權杖就算還在也對不上。
+    /// </summary>
+    public static string SessionKey(string token, string password)
+        => Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(password), Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>回傳新的一份（呼叫端換參考）：去掉已過期的、加上這一筆。</summary>
+    public static Dictionary<string, long> AddSession(IReadOnlyDictionary<string, long> sessions, string key, long expiresAtMs, long nowMs)
+    {
+        var next = new Dictionary<string, long>();
+        foreach (var (k, expires) in sessions)
+        {
+            if (expires > nowMs)
+                next[k] = expires;
+        }
+
+        next[key] = expiresAtMs;
+        return next;
+    }
+
+    public static bool IsSessionValid(IReadOnlyDictionary<string, long> sessions, string? token, string? password, long nowMs)
+    {
+        if (string.IsNullOrEmpty(token) || !IsUsablePassword(password))
+            return false;
+
+        return sessions.TryGetValue(SessionKey(token, password!), out var expires) && expires > nowMs;
+    }
+
+    // Lax, not Strict: the page is usually opened from a QR code, bookmark or another app, and a Strict cookie can be
+    // withheld on that first load. Everything that acts is a POST, which Lax never sends cross-site. No Secure: plain http.
+    public static string SessionCookie(string token)
+        => $"{SessionCookieName}={token}; Max-Age={(long) SessionLifetime.TotalSeconds}; Path=/; HttpOnly; SameSite=Lax";
 }

@@ -1,4 +1,6 @@
 ﻿using ChatTwo.Http.MessageProtocol;
+using ChatTwo.Code;
+using ChatTwo.GameFunctions.Types;
 using ChatTwo.Resources;
 using ChatTwo.Ui.Handler;
 using ChatTwo.Util;
@@ -208,12 +210,62 @@ public class ServerCore : IAsyncDisposable
     }
     #endregion
 
-    // Also while the server is stopped: stored tokens do not expire, so a password reset that kept
-    // them would let the old sessions back in on the next start.
+    // Also while the server is stopped: stored logins outlive a restart, so a password reset that kept
+    // them would let the old sessions back in on the next start. Open streams are ended too: their
+    // reconnect then fails the cookie check and the page goes back to the login form.
     public void InvalidateSessions()
     {
         Plugin.Config.ClearAuthTokens();
+        foreach (var eventServer in HostContext.EventConnections)
+            eventServer.Stop();
         Plugin.SaveConfig();
+    }
+
+    /// <summary>
+    /// 網頁點私訊的名字：走遊戲內「傳送悄悄話」同一條路（ChatLog.Activated＋TellTarget），之後網頁送的一般文字由
+    /// SendChatBox 照這個對象送。framework 執行緒。回 null＝已切換，否則是給網頁看的原因。
+    /// </summary>
+    public string? ReplyToTell(Message message)
+    {
+        var tab = Plugin.CurrentTab;
+        if (tab.InputDisabled || tab.FromOtherComputer || tab.TellTarget.IsSet() || tab.Channel is not null && tab.LockChannel)
+            return Language.Webinterface_TellReply_Locked;
+
+        var partner = Processing.TellPartner(message);
+        if (partner == null)
+            return Language.Webinterface_TellReply_NoTarget;
+
+        var self = Plugin.PlayerState;
+        if (self.IsLoaded && self.HomeWorld.RowId == partner.World.RowId && self.CharacterName == partner.PlayerName)
+            return Language.Webinterface_TellReply_NoTarget;
+
+        var target = new TellTarget(partner.PlayerName, partner.World.RowId, message.ContentId, TellReason.Reply);
+        Plugin.ChatLog.Activated(new ChatActivatedArgs(new ChannelSwitchInfo(InputChannel.Tell, permanent: true))
+        {
+            TellReason = TellReason.Reply,
+            TellTarget = target,
+            FocusInput = false,
+        });
+
+        return ReferenceEquals(tab.CurrentChannel.TellTarget, target) ? null : Language.Webinterface_TellReply_NoTarget;
+    }
+
+    /// <summary>載入時呼叫一次：舊版存的明文權杖換成雜湊後存檔。</summary>
+    public void MigrateLegacySessions()
+    {
+        try
+        {
+            if (Plugin.Config.MigrateLegacyAuthTokens(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
+            {
+                Plugin.SaveConfig();
+                Plugin.Log.Information("[Webinterface] 舊版明文登入權杖已改存雜湊（30 天效期）。");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Runs from the plugin constructor: a failed save must not fail the load.
+            Plugin.Log.Error(ex, "[Webinterface] 舊版登入權杖改存雜湊後存檔失敗。");
+        }
     }
 
     public bool IsActive()

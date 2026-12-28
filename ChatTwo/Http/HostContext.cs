@@ -1,4 +1,5 @@
 ﻿using ChatTwo.Resources;
+using ChatTwo.Util;
 using WatsonWebserver.Core;
 using WatsonWebserver.Lite;
 
@@ -157,15 +158,15 @@ public class HostContext
 
     private async Task CheckAuthenticationCookie(HttpContextBase ctx)
     {
-        var authStore = Plugin.Config.AuthStore;
-        if (authStore.Count == 0)
+        if (Plugin.Config.WebSessions.Count == 0)
         {
             await RouteController.Redirect(ctx, "/", ("message", Language.Webinterface_Web_InvalidSession));
             return;
         }
 
         var cookies = WebserverUtil.GetCookieData(ctx.Request.Headers.Get("Cookie") ?? "");
-        if (!cookies.TryGetValue("ChatTwo-token", out var token) || !authStore.Contains(token))
+        cookies.TryGetValue(WebinterfaceUtil.SessionCookieName, out var token);
+        if (!Plugin.Config.HasWebSession(token, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
             await RouteController.Redirect(ctx, "/", ("message", Language.Webinterface_Web_InvalidSession));
 
         // Do nothing to let auth pass

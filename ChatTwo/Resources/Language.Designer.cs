@@ -5550,6 +5550,18 @@ namespace ChatTwo.Resources {
             }
         }
         
+        internal static string Webinterface_TellReply_Locked {
+            get {
+                return ResourceManager.GetString("Webinterface_TellReply_Locked", resourceCulture);
+            }
+        }
+        
+        internal static string Webinterface_TellReply_NoTarget {
+            get {
+                return ResourceManager.GetString("Webinterface_TellReply_NoTarget", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Not sent ({0}). The web interface only sends chat and channel commands (/s, /p, /t Name@World text and the like); other commands, including /li, are never sent..
         /// </summary>

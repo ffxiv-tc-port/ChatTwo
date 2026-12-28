@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using ChatTwo.Code;
 using ChatTwo.Http.MessageProtocol;
+using ChatTwo.Link;
 using ChatTwo.Util;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 
@@ -35,11 +36,60 @@ public class Processing
             Timestamp = message.Date.ToLocalTime().ToString("t", !Plugin.Config.Use24HourClock ? null : CultureInfo.CreateSpecificCulture("es-ES"))
         };
 
-        var sender = message.Sender.Select(ProcessChunk);
+        var partner = TellPartner(message);
+        var sender = message.Sender.Select(chunk =>
+        {
+            var template = ProcessChunk(chunk);
+            if (partner != null && ReferenceEquals(chunk.Link, partner))
+                template.ReplyTarget = true;
+            return template;
+        });
         var content = message.Content.Select(ProcessChunk);
         response.Templates = sender.Concat(content).ToArray();
 
         return response;
+    }
+
+    /// <summary>
+    /// 私訊（收、發）的對方：寄件者部分的第一個玩家連結。名字不像名字（空白、控制字元、/、@）或伺服器叫不出名字＝null。
+    /// </summary>
+    public static PlayerPayload? TellPartner(Message message)
+    {
+        if (message.Code.Type is not (ChatType.TellIncoming or ChatType.TellOutgoing))
+            return null;
+
+        foreach (var chunk in message.Sender)
+        {
+            if (chunk.Link is not PlayerPayload player)
+                continue;
+
+            var nameable = Sheets.WorldSheet.TryGetRow(player.World.RowId, out var world) && Sheets.IsPublicOrTaiwan(world);
+            return nameable && RemoteSendRules.IsPlausibleName(player.PlayerName) ? player : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>在本機的標籤頁裡找這則訊息（另一台電腦的標籤頁不算）；拿不到鎖或找不到＝null。任何執行緒。</summary>
+    public static Message? FindLocalMessage(Guid id)
+    {
+        foreach (var tab in Plugin.Config.Tabs)
+        {
+            if (tab.FromOtherComputer)
+                continue;
+
+            using var messages = tab.Messages.TryGetReadOnly(500);
+            if (messages == null)
+                continue;
+
+            for (var i = messages.Count - 1; i >= 0; i--)
+            {
+                if (messages[i].Id == id)
+                    return messages[i];
+            }
+        }
+
+        return null;
     }
 
     private MessageTemplate ProcessChunk(Chunk chunk)

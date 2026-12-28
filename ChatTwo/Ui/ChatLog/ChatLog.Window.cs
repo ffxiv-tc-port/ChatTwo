@@ -131,16 +131,20 @@ public partial class ChatLog : Window, IChatWindow
 
         TellSpecial = args.TellSpecial;
 
-        activeInput.Activate = true;
-        activeInput.PlayedClosingSound = false;
-        if (Plugin.Config.PlaySounds)
-            UIGlobals.PlaySoundEffect(InputHandler.ChatOpenSfx);
+        if (args.FocusInput)
+        {
+            activeInput.Activate = true;
+            activeInput.PlayedClosingSound = false;
+            if (Plugin.Config.PlaySounds)
+                UIGlobals.PlaySoundEffect(InputHandler.ChatOpenSfx);
+        }
 
         // Don't set the channel or text content when activating a disabled tab.
         if (Plugin.CurrentTab.InputDisabled)
         {
             // The closing sound would've been immediately played in this case.
-            activeInput.PlayedClosingSound = true;
+            if (args.FocusInput)
+                activeInput.PlayedClosingSound = true;
             return;
         }
 

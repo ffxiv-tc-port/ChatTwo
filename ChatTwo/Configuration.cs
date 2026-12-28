@@ -178,21 +178,55 @@ public class Configuration : IPluginConfiguration
     public bool WebinterfaceAutoStart;
     public string WebinterfacePassword = WebinterfaceUtil.GenerateSimpleAuthCode();
     public int WebinterfacePort = 9000;
-    // Contract: never changed in place after load. Web request threads add and test tokens while the
-    // framework thread saves (enumerates) the config, so every change swaps in a new set.
+    // Contract for both: never changed in place after load. Web request threads add and test logins while the
+    // framework thread saves (enumerates) the config, so every change swaps in a new collection.
+    // WebSessions: WebinterfaceUtil.SessionKey -> expiry (Unix ms, UTC); the token itself is never stored.
+    public Dictionary<string, long> WebSessions = new();
+    // Plaintext tokens written by older versions; MigrateLegacyAuthTokens moves them into WebSessions.
     public HashSet<string> AuthStore = [];
     private static readonly object AuthStoreWriteLock = new();
 
-    public void AddAuthToken(string token)
+    public void AddWebSession(string token, string password, long nowMs)
+    {
+        var key = WebinterfaceUtil.SessionKey(token, password);
+        var expires = nowMs + (long) WebinterfaceUtil.SessionLifetime.TotalMilliseconds;
+        lock (AuthStoreWriteLock)
+            WebSessions = WebinterfaceUtil.AddSession(WebSessions, key, expires, nowMs);
+    }
+
+    public bool HasWebSession(string? token, long nowMs)
+        => WebinterfaceUtil.IsSessionValid(WebSessions, token, WebinterfacePassword, nowMs);
+
+    /// <summary>舊版明文權杖換成雜湊（各給一次完整效期）並清空明文；有搬才回 true（呼叫端要存檔）。</summary>
+    public bool MigrateLegacyAuthTokens(long nowMs)
     {
         lock (AuthStoreWriteLock)
-            AuthStore = new HashSet<string>(AuthStore) { token };
+        {
+            if (AuthStore.Count == 0)
+                return false;
+
+            var password = WebinterfacePassword;
+            var sessions = WebSessions;
+            if (WebinterfaceUtil.IsUsablePassword(password))
+            {
+                var expires = nowMs + (long) WebinterfaceUtil.SessionLifetime.TotalMilliseconds;
+                foreach (var token in AuthStore)
+                    sessions = WebinterfaceUtil.AddSession(sessions, WebinterfaceUtil.SessionKey(token, password), expires, nowMs);
+            }
+
+            WebSessions = sessions;
+            AuthStore = [];
+            return true;
+        }
     }
 
     public void ClearAuthTokens()
     {
         lock (AuthStoreWriteLock)
+        {
+            WebSessions = new();
             AuthStore = [];
+        }
     }
     public int WebinterfaceMaxLinesToSend = 1000; // 1-10000
 

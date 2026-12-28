@@ -238,6 +238,14 @@ section#messages {
         .message {
             white-space: pre-wrap;
         }
+
+        .tell-reply {
+            cursor: pointer;
+        }
+
+        .tell-reply:hover, .tell-reply:focus-visible {
+            text-decoration: underline;
+        }
     }
 
     #more-messages-indicator {

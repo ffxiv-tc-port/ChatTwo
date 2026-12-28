@@ -49,6 +49,7 @@ public class RouteController
         HostContext.Host.Routes.PostAuthentication.Static.Add(HttpMethod.POST, "/send", ReceiveMessage, ExceptionRoute);
         HostContext.Host.Routes.PostAuthentication.Static.Add(HttpMethod.POST, "/channel", ReceiveChannelSwitch, ExceptionRoute);
         HostContext.Host.Routes.PostAuthentication.Static.Add(HttpMethod.POST, "/tab", ReceiveTabSwitch, ExceptionRoute);
+        HostContext.Host.Routes.PostAuthentication.Static.Add(HttpMethod.POST, "/tell", ReceiveTellReply, ExceptionRoute);
 
         // Ship all other static files dynamically
         HostContext.Host.Routes.PreAuthentication.Content.Add("/_app/", true, ExceptionRoute);
@@ -66,11 +67,11 @@ public class RouteController
 
     private async Task AuthRoute(HttpContextBase ctx)
     {
-        var authStore = Plugin.Config.AuthStore;
-        if (authStore.Count > 0)
+        if (Plugin.Config.WebSessions.Count > 0)
         {
             var cookies = WebserverUtil.GetCookieData(ctx.Request.Headers.Get("Cookie") ?? "");
-            if (cookies.TryGetValue("ChatTwo-token", out var value) && authStore.Contains(value))
+            if (cookies.TryGetValue(WebinterfaceUtil.SessionCookieName, out var value)
+                && Plugin.Config.HasWebSession(value, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
             {
                 await Redirect(ctx, "/chat");
                 return;
@@ -163,13 +164,20 @@ public class RouteController
         RateLimit[ctx.Request.Source.IpAddress] = currentTick + 10_000;
 
         var authcode = HttpUtility.ParseQueryString(ctx.Request.DataAsString ?? "").Get("authcode");
-        if (!WebinterfaceUtil.VerifyAuthCode(authcode, Plugin.Config.WebinterfacePassword))
+        var password = Plugin.Config.WebinterfacePassword;
+        if (!WebinterfaceUtil.VerifyAuthCode(authcode, password))
             return await Redirect(ctx, "/", ("message", Language.Webinterface_Web_AuthFailed));
 
         var token = WebinterfaceUtil.GenerateSimpleToken();
-        Plugin.Config.AddAuthToken(token);
+        Plugin.Config.AddWebSession(token, password, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        // Saved on the next frame so a crash does not lose the login; Dispose saves a pending one.
+        await Plugin.Framework.RunOnFrameworkThread(() =>
+        {
+            if (HostContext.Core.Plugin.DeferredSaveFrames < 0)
+                HostContext.Core.Plugin.DeferredSaveFrames = 1;
+        });
 
-        ctx.Response.Headers.Add("Set-Cookie", $"ChatTwo-token={token}");
+        ctx.Response.Headers.Add("Set-Cookie", WebinterfaceUtil.SessionCookie(token));
         return await Redirect(ctx, "/chat");
     }
     #endregion
@@ -282,6 +290,42 @@ public class RouteController
 
         ctx.Response.StatusCode = 201;
         await ctx.Response.Send(JsonConvert.SerializeObject(new OkResponse("Tab switch was initiated.")));
+    }
+
+    // The page sends only a message id: name and world come from the plugin's own copy of that message,
+    // so nothing the browser typed ends up in a tell target.
+    private async Task ReceiveTellReply(HttpContextBase ctx)
+    {
+        if (!await EnforceMediaType(ctx, "application/json"))
+            return;
+
+        var body = ReadBody<IncomingTellReply>(ctx);
+        var message = body.Id == Guid.Empty ? null : Processing.FindLocalMessage(body.Id);
+        if (message == null)
+        {
+            ctx.Response.StatusCode = 400;
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse(Language.Webinterface_TellReply_NoTarget)));
+            return;
+        }
+
+        // Same reason as the channel switch: Activated changes the game's chat channel (native).
+        if (FrameworkUnloadGuard.ShouldSkip("網頁介面回覆悄悄話"))
+        {
+            ctx.Response.StatusCode = 503;
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse(Language.Webinterface_Web_ShuttingDown)));
+            return;
+        }
+
+        var refused = await Plugin.Framework.RunOnFrameworkThread(() => HostContext.Core.ReplyToTell(message));
+        if (refused != null)
+        {
+            ctx.Response.StatusCode = 409;
+            await ctx.Response.Send(JsonConvert.SerializeObject(new ErrorResponse(refused)));
+            return;
+        }
+
+        ctx.Response.StatusCode = 201;
+        await ctx.Response.Send(JsonConvert.SerializeObject(new OkResponse("Tell target was set.")));
     }
 
     private async Task NewSSEConnection(HttpContextBase ctx)

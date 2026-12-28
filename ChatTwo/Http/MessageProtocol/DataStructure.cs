@@ -95,6 +95,11 @@ public struct MessageTemplate()
     /// </summary>
     [JsonProperty("color")] public uint Color;
 
+    /// <summary>
+    /// Part of a tell's sender name: clicking it asks POST /tell to reply to that message's other side.
+    /// </summary>
+    [JsonProperty("replyTarget", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool ReplyTarget;
+
     public static MessageTemplate Empty => new();
 }
 #endregion
@@ -136,5 +141,13 @@ public class IncomingChannel
 public class IncomingTab
 {
     [JsonProperty("index")] public int Index = -1;
+}
+
+/// <summary>
+/// The id of a tell message in the list the page was sent
+/// </summary>
+public class IncomingTellReply
+{
+    [JsonProperty("id")] public Guid Id = Guid.Empty;
 }
 #endregion

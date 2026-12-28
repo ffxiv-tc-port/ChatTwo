@@ -1,6 +1,6 @@
 using ChatTwo.Util;
 
-// 離線測試：網頁介面密碼（WebinterfaceUtil.IsUsablePassword／EnsureUsablePassword／VerifyAuthCode）。
+// 離線測試：網頁介面密碼（WebinterfaceUtil.IsUsablePassword／EnsureUsablePassword／VerifyAuthCode）與 30 天登入（SessionKey／AddSession／IsSessionValid／SessionCookie）。
 // 執行：dotnet run -c Release --project tests/WebinterfaceAuthTests/WebinterfaceAuthTests.csproj
 // 回傳碼：0＝全部通過；1＝有情境失敗。
 // 校準：改前的比對（authcode == null || authcode != password 就拒絕）在「空密碼＋空登入碼」上必須被判為放行。
@@ -19,6 +19,12 @@ internal static class Program
         Run(nameof(NormalPasswordUnchanged), NormalPasswordUnchanged);
         Run(nameof(ComparisonIsStillExact), ComparisonIsStillExact);
         Run(nameof(CalibrationOldCheckLetEmptyIn), CalibrationOldCheckLetEmptyIn);
+        Run(nameof(SessionValidWithinLifetime), SessionValidWithinLifetime);
+        Run(nameof(SessionExpiresAfterLifetime), SessionExpiresAfterLifetime);
+        Run(nameof(NewPasswordInvalidatesSessions), NewPasswordInvalidatesSessions);
+        Run(nameof(StoredKeyIsNotTheToken), StoredKeyIsNotTheToken);
+        Run(nameof(AddSessionPrunesExpiredAndCopies), AddSessionPrunesExpiredAndCopies);
+        Run(nameof(SessionCookieAttributes), SessionCookieAttributes);
 
         Console.WriteLine($"passed {passes}, failed {failures}");
         return failures == 0 ? 0 : 1;
@@ -98,5 +104,63 @@ internal static class Program
         static bool OldAccepts(string? code, string password) => !(code == null || code != password);
         Assert(OldAccepts("", ""), "calibration: old check should have accepted an empty code for an empty password");
         Assert(!WebinterfaceUtil.VerifyAuthCode("", ""), "new check accepted it");
+    }
+
+    private const long Now = 1_800_000_000_000;
+    private static readonly long Lifetime = (long) WebinterfaceUtil.SessionLifetime.TotalMilliseconds;
+
+    private static Dictionary<string, long> Login(string token, string password, long now)
+        => WebinterfaceUtil.AddSession(new Dictionary<string, long>(), WebinterfaceUtil.SessionKey(token, password), now + Lifetime, now);
+
+    private static void SessionValidWithinLifetime()
+    {
+        var sessions = Login("ABCDEF0123", "1234567890", Now);
+        Assert(WebinterfaceUtil.IsSessionValid(sessions, "ABCDEF0123", "1234567890", Now), "fresh login rejected");
+        Assert(WebinterfaceUtil.IsSessionValid(sessions, "ABCDEF0123", "1234567890", Now + Lifetime - 1), "rejected one ms before 30 days");
+        Assert(Lifetime == 30L * 24 * 3600 * 1000, "lifetime is not 30 days");
+        Assert(!WebinterfaceUtil.IsSessionValid(sessions, "ABCDEF0124", "1234567890", Now), "other token accepted");
+        Assert(!WebinterfaceUtil.IsSessionValid(sessions, "", "1234567890", Now), "empty token accepted");
+        Assert(!WebinterfaceUtil.IsSessionValid(sessions, null, "1234567890", Now), "null token accepted");
+    }
+
+    private static void SessionExpiresAfterLifetime()
+    {
+        var sessions = Login("ABCDEF0123", "1234567890", Now);
+        Assert(!WebinterfaceUtil.IsSessionValid(sessions, "ABCDEF0123", "1234567890", Now + Lifetime), "accepted at 30 days");
+    }
+
+    private static void NewPasswordInvalidatesSessions()
+    {
+        var sessions = Login("ABCDEF0123", "1234567890", Now);
+        Assert(!WebinterfaceUtil.IsSessionValid(sessions, "ABCDEF0123", "1234567891", Now), "old login survived a new password");
+        foreach (var blank in Blank)
+            Assert(!WebinterfaceUtil.IsSessionValid(sessions, "ABCDEF0123", blank, Now), "blank password accepted a login");
+    }
+
+    private static void StoredKeyIsNotTheToken()
+    {
+        var key = WebinterfaceUtil.SessionKey("ABCDEF0123", "1234567890");
+        Assert(!key.Contains("ABCDEF0123"), "token stored in the clear");
+        Assert(key.Length == 64, "not an HMAC-SHA256 hex string");
+        Assert(key == WebinterfaceUtil.SessionKey("ABCDEF0123", "1234567890"), "key is not stable");
+    }
+
+    private static void AddSessionPrunesExpiredAndCopies()
+    {
+        var first = Login("OLD", "1234567890", Now);
+        var second = WebinterfaceUtil.AddSession(first, WebinterfaceUtil.SessionKey("NEW", "1234567890"), Now + Lifetime + Lifetime, Now + Lifetime);
+        Assert(first.Count == 1, "input changed in place");
+        Assert(second.Count == 1, "expired login kept");
+        Assert(WebinterfaceUtil.IsSessionValid(second, "NEW", "1234567890", Now + Lifetime), "new login missing");
+    }
+
+    private static void SessionCookieAttributes()
+    {
+        var cookie = WebinterfaceUtil.SessionCookie("ABCDEF0123");
+        Assert(cookie.StartsWith("ChatTwo-token=ABCDEF0123;"), "cookie name or value changed");
+        Assert(cookie.Contains("; Max-Age=2592000"), "not 30 days");
+        Assert(cookie.Contains("; HttpOnly"), "no HttpOnly");
+        Assert(cookie.Contains("; SameSite=Lax"), "no SameSite");
+        Assert(cookie.Contains("; Path=/"), "no Path");
     }
 }

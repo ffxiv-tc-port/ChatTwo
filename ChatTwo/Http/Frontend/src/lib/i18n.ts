@@ -20,6 +20,7 @@ const strings = {
         sendFailed: 'The message was not sent (HTTP {0}).',
         sendNetworkError: 'The message was not sent: cannot reach the game PC.',
         requestFailed: 'The game PC did not accept the request (HTTP {0}).',
+        replyTell: 'Reply to this tell',
     },
     'zh-Hant': {
         loginTitle: 'Chat 2 網頁介面',
@@ -38,6 +39,7 @@ const strings = {
         sendFailed: '訊息沒有送出（HTTP {0}）。',
         sendNetworkError: '訊息沒有送出：連不到遊戲電腦。',
         requestFailed: '遊戲電腦沒有接受這個操作（HTTP {0}）。',
+        replyTell: '回覆這個人的悄悄話',
     },
 } as const;
 

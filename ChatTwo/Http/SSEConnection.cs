@@ -7,7 +7,7 @@ namespace ChatTwo.Http;
 
 public class SSEConnection
 {
-    private bool Stopping;
+    private volatile bool Stopping;
 
     // An SSE comment line: browsers ignore it, but it keeps an idle stream from looking dead to the front end's
     // watchdog (which reconnects after 45 s of silence) and makes a vanished client fail the send here.
@@ -76,6 +76,9 @@ public class SSEConnection
             Done = true;
         }
     }
+
+    /// <summary>Ends the event loop without waiting for it; the client sees a close event and reconnects.</summary>
+    public void Stop() => Stopping = true;
 
     public async ValueTask DisposeAsync()
     {

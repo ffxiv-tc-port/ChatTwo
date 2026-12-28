@@ -1953,6 +1953,12 @@
       <data name="Webinterface_SendRefused">
           <value>未送出（{0}）。網頁介面只送聊天與切換頻道的指令（/s、/p、/t 名字@伺服器 內容等），其他指令（含 /li）一律不送。</value>
       </data>
+      <data name="Webinterface_TellReply_Locked">
+          <value>這個標籤頁的頻道已鎖定，無法切換成回覆悄悄話。</value>
+      </data>
+      <data name="Webinterface_TellReply_NoTarget">
+          <value>無法回覆這則訊息：不是悄悄話，或不知道對方的名字或伺服器。</value>
+      </data>
       <data name="Webinterface_EmptyPasswordRegenerated">
           <value>Chat 2 網頁介面的密碼是空的，已自動產生新密碼並讓舊的登入失效；新密碼在設定的「網頁介面」頁。</value>
       </data>

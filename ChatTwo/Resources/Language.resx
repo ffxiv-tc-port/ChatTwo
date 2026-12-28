@@ -1952,6 +1952,12 @@ Your old database can still be recovered, please contact the plugin author for h
       <data name="Webinterface_SendRefused">
           <value>Not sent ({0}). The web interface only sends chat and channel commands (/s, /p, /t Name@World text and the like); other commands, including /li, are never sent.</value>
       </data>
+      <data name="Webinterface_TellReply_Locked">
+          <value>This tab's channel is locked, so it cannot switch to replying.</value>
+      </data>
+      <data name="Webinterface_TellReply_NoTarget">
+          <value>Cannot reply to this message: it is not a tell, or the other side's name or world is unknown.</value>
+      </data>
       <data name="Webinterface_EmptyPasswordRegenerated">
           <value>The web interface password was empty, so a new one was generated and old logins were signed out. You can see it on the Webinterface settings page.</value>
       </data>

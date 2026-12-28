@@ -30,6 +30,8 @@ interface Template {
     content: string;
     iconId: number;
     color: number;
+    // Part of a tell's sender name; missing means false.
+    replyTarget?: boolean;
 }
 
 // ref `DataStructure.SwitchChannel`
@@ -79,8 +81,8 @@ async function errorReason(response: Response): Promise<string> {
     }
 }
 
-/** POST for the channel and tab switches; failures show in the warning area. */
-export async function postJson(url: string, body: object): Promise<void> {
+/** POST for the channel, tab and reply switches; failures show in the warning area. True = accepted. */
+export async function postJson(url: string, body: object): Promise<boolean> {
     try {
         const response = await fetch(url, {
             method: 'POST',
@@ -91,12 +93,22 @@ export async function postJson(url: string, body: object): Promise<void> {
             body: JSON.stringify(body)
         });
         if (followLoginRedirect(response))
-            return;
-        if (!response.ok)
+            return false;
+        if (!response.ok) {
             showRequestError((await errorReason(response)) || t('requestFailed', response.status));
+            return false;
+        }
+        return true;
     } catch {
         showRequestError(t('sendNetworkError'));
+        return false;
     }
+}
+
+// Only the message id goes to the game PC; it takes the name and world from its own copy of the message.
+async function replyToTell(messageId: string) {
+    if (await postJson('/tell', { id: messageId }))
+        document.getElementById('chat-input')?.focus();
 }
 
 export class ChatTwoWeb {
@@ -246,7 +258,7 @@ export class ChatTwoWeb {
 
         const spanMessage = document.createElement('span');
         spanMessage.classList.add('message');
-        spanMessage.appendChild(this.processTemplate(messageData.templates))
+        spanMessage.appendChild(this.processTemplate(messageData.templates, messageData.id))
 
         liMessage.appendChild(spanTimestamp);
         liMessage.appendChild(spanMessage);
@@ -257,7 +269,7 @@ export class ChatTwoWeb {
         }
     }
 
-    processTemplate(templates: Template[]) {
+    processTemplate(templates: Template[], messageId?: string) {
         const frag = document.createDocumentFragment();
 
         for( const template of templates ) {
@@ -279,10 +291,27 @@ export class ChatTwoWeb {
                     continue;
             }
 
+            if (template.replyTarget && messageId)
+                this.makeReplyTarget(spanElement, messageId);
+
             frag.appendChild(spanElement);
         }
 
         return frag;
+    }
+
+    makeReplyTarget(spanElement: HTMLSpanElement, messageId: string) {
+        spanElement.classList.add('tell-reply');
+        spanElement.setAttribute('role', 'button');
+        spanElement.tabIndex = 0;
+        spanElement.title = t('replyTell');
+        spanElement.addEventListener('click', () => replyToTell(messageId));
+        spanElement.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                replyToTell(messageId);
+            }
+        });
     }
 
     processTextTemplate(template: Template, spanElement: HTMLSpanElement) {
